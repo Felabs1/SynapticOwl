@@ -7,6 +7,14 @@
 ![Chain](https://img.shields.io/badge/chain-Solana-9945FF)
 ![License](https://img.shields.io/badge/license-MIT-green)
 
+| | |
+|---|---|
+| 🎬 **Demo video** | _TODO: link (< 3 min)_ |
+| 🌐 **Live demo** | _TODO: link_ |
+| ⛓️ **Program (devnet)** | `2vVFRczfivgENziGFkAidztbCMMpJph4f3otXghMSb6N` _(placeholder: replace after `anchor deploy`)_ |
+
+Built for the Dev3pack Solana hackathon. See [`docs/HACKATHON.md`](docs/HACKATHON.md) for the tracks and the submission checklist.
+
 ---
 
 ## 📖 Table of Contents
@@ -26,9 +34,10 @@
     - [Prerequisites](#prerequisites)
     - [1. Clone and install](#1-clone-and-install)
     - [2. Configure your environment](#2-configure-your-environment)
-    - [3. Load the Solana docs into your vector database](#3-load-the-solana-docs-into-your-vector-database)
-    - [4. Set up the ElevenLabs agent](#4-set-up-the-elevenlabs-agent)
-    - [5. Run it](#5-run-it)
+    - [3. Deploy the Solana program to devnet](#3-deploy-the-solana-program-to-devnet)
+    - [4. Load the Solana docs into your knowledge base](#4-load-the-solana-docs-into-your-knowledge-base)
+    - [5. Set up the ElevenLabs agent](#5-set-up-the-elevenlabs-agent)
+    - [6. Run it](#6-run-it)
   - [🎭 Customizing the Persona](#-customizing-the-persona)
     - [Board rules (keep these in any persona)](#board-rules-keep-these-in-any-persona)
   - [📝 Interactive Quizzing](#-interactive-quizzing)
@@ -245,14 +254,31 @@ You can also use the on-screen controls: ⏯️ pause/resume, ⏪ step back, ⏩
 
 ## 🛠️ How it works under the hood
 
-SynapticOwl combines four pieces:
+SynapticOwl combines five pieces:
 
 | Layer | Role | Tech |
 |---|---|---|
 | 🧠 **The Brain** | A large language model acts as the teacher. A custom persona prompt keeps its answers engaging and easy to follow, and tells it to build visuals step by step. | Any LLM supported by ElevenLabs Conversational AI |
-| 📖 **The Textbook** | **Retrieval-Augmented Generation (RAG)** feeds the model the latest official Solana and Anchor docs, so explanations *and code* stay current. | Vector database + embeddings |
+| 📖 **The Textbook** | **Retrieval-Augmented Generation (RAG)** feeds the model the latest official Solana and Anchor docs, so explanations *and code* stay current. | Firecrawl (crawling) + Supabase pgvector + embeddings |
 | 🗣️ **The Voice** | **ElevenLabs Conversational AI** listens to your questions and answers with low-latency, lifelike speech. | ElevenLabs Conversational AI |
-| 🖥️ **The Board** | A browser-based lesson board that turns the tutor's tool calls into live code, diagrams, and terminal output. | React + Monaco/CodeMirror editor + SVG/canvas diagrams |
+| 🖥️ **The Board** | A browser-based lesson board that turns the tutor's tool calls into live code, diagrams, and terminal output. | Next.js + React + SVG diagrams |
+| ⛓️ **The Ledger** | A Solana program records **proof of learning**: lessons are hash-pinned on-chain, and when the AI tutor grades your quiz as a pass, the backend co-signs a `Completion` credential that awards XP and keeps your streak. | Anchor program on devnet + wallet adapter |
+
+### On-chain proof of learning
+
+```
+ Quiz by voice ──▶ Agent grades it ──▶ submit_quiz_result (server tool) ──▶ Supabase quiz_results
+                                                                                  │
+ "Claim credential" ──▶ /api/attest builds record_completion, co-signs as tutor ◀─┘
+        │
+        ▼
+ Learner's wallet signs & pays rent ──▶ synaptic_owl program
+                                         ├─ Learner PDA   (xp, streak, lessons_completed)
+                                         ├─ Lesson PDA    (title, sha256 of lesson script)
+                                         └─ Completion PDA (score, transcript hash): one per learner per lesson
+```
+
+The program only accepts a completion when **both** the learner and the tutor attestation key sign, so a learner can't invent their own score, and the completion PDA can be created only once, so XP can't be farmed.
 
 ### Request flow
 
@@ -271,10 +297,13 @@ The steps below show you how to configure your ElevenLabs API keys, load the Sol
 
 ### Prerequisites
 
-- **Node.js** 18+
+- **Node.js** 20+
+- **Rust**, the **[Solana CLI](https://solana.com/docs/intro/installation)** and **Anchor 0.32** (for the on-chain program)
+- A Solana wallet (Phantom, Solflare, Backpack…) set to **devnet**, funded from [faucet.solana.com](https://faucet.solana.com)
 - An **[ElevenLabs](https://elevenlabs.io)** account with Conversational AI access
-- A **vector database**, such as Pinecone, Chroma, Qdrant, or Supabase pgvector
-- An **embeddings provider** API key (to index the docs)
+- A **[Firecrawl](https://firecrawl.dev)** API key (to crawl the docs)
+- A **[Supabase](https://supabase.com)** project (pgvector knowledge base + quiz results)
+- An **embeddings provider** API key (any OpenAI-compatible endpoint)
 - A browser with microphone access 🎤
 
 ### 1. Clone and install
@@ -291,24 +320,31 @@ npm install
 cp .env.example .env
 ```
 
-```env
-# --- ElevenLabs ---
-ELEVENLABS_API_KEY=your_elevenlabs_api_key
-NEXT_PUBLIC_ELEVENLABS_AGENT_ID=your_agent_id
-ELEVENLABS_VOICE_ID=your_preferred_voice_id
+Fill in every value. See [`.env.example`](.env.example) for the full list (ElevenLabs, Firecrawl, Supabase, embeddings, Solana).
 
-# --- Vector Database ---
-VECTOR_DB_URL=your_vector_db_url
-VECTOR_DB_API_KEY=your_vector_db_api_key
-VECTOR_DB_INDEX=solana-docs
+> ⚠️ **Never commit your `.env` file** or any keypair JSON. Both are already listed in `.gitignore`.
 
-# --- Embeddings ---
-EMBEDDINGS_API_KEY=your_embeddings_api_key
+### 3. Deploy the Solana program to devnet
+
+```bash
+solana config set --url devnet
+solana-keygen new -o tutor-signer.json      # the backend's attestation key
+cd anchor && anchor keys sync && anchor build && anchor deploy && cd ..
 ```
 
-> ⚠️ **Never commit your `.env` file.** It's already listed in `.gitignore`.
+Then:
 
-### 3. Load the Solana docs into your vector database
+1. Copy the program ID into `NEXT_PUBLIC_PROGRAM_ID` and into the table at the top of this README.
+2. Paste the contents of `tutor-signer.json` into `TUTOR_SIGNER_SECRET_KEY`.
+3. Initialize the program and publish the lessons on-chain:
+
+```bash
+npm run seed:lessons
+```
+
+### 4. Load the Solana docs into your knowledge base
+
+Run [`supabase/migrations/0001_init.sql`](supabase/migrations/0001_init.sql) in the Supabase SQL editor (or `supabase db push`), then:
 
 ```bash
 npm run ingest
@@ -316,21 +352,21 @@ npm run ingest
 
 This script:
 
-1. 📥 **Fetches** the sources listed in `config/sources.json` (official Solana docs, Anchor docs, cookbook guides).
+1. 📥 **Crawls** the sources listed in `config/sources.json` with **Firecrawl** (official Solana docs, Anchor docs, cookbook, guides) as clean markdown.
 2. ✂️ **Chunks** each page into overlapping sections sized for retrieval, keeping code blocks whole.
 3. 🔢 **Embeds** each chunk.
-4. 📤 **Upserts** the chunks into `VECTOR_DB_INDEX`, keeping source URLs as metadata.
+4. 📤 **Upserts** the chunks into the Supabase `doc_chunks` table, keeping source URLs as metadata.
 
-### 4. Set up the ElevenLabs agent
+### 5. Set up the ElevenLabs agent
 
 1. In the ElevenLabs dashboard, create a new **Conversational AI agent**.
-2. Paste the contents of [`prompts/persona.md`](prompts/persona.md) into the agent's **system prompt**.
+2. Paste the contents of [`prompts/persona.md`](prompts/persona.md) into the agent's **system prompt**, and add a `wallet` **dynamic variable**.
 3. Choose a **voice** and copy its ID into `ELEVENLABS_VOICE_ID`.
-4. Connect your knowledge base by adding a **server tool / webhook** that points to `/api/retrieve`, or upload the docs to the agent's built-in **Knowledge Base**.
-5. **Register the board tools** as **client tools**, using the definitions in [`config/board-tools.json`](config/board-tools.json): `write_code`, `highlight_lines`, `annotate`, `draw_diagram`, `update_diagram`, `run_terminal`, `clear_board`.
-6. Copy the **Agent ID** into `NEXT_PUBLIC_ELEVENLABS_AGENT_ID`.
+4. Add the **server tools** from [`config/board-tools.json`](config/board-tools.json): `search_docs` → `/api/retrieve` and `submit_quiz_result` → `/api/quiz-result`, each with the `x-owl-secret` header set to `AGENT_WEBHOOK_SECRET`. (Server tools need a public URL, so deploy the app or use a tunnel.)
+5. **Register the board tools** as **client tools**, using the same file: `write_code`, `highlight_lines`, `annotate`, `draw_diagram`, `update_diagram`, `run_terminal`, `show_concept_card`, `clear_board`, `get_board_state`.
+6. Copy the **Agent ID** into `NEXT_PUBLIC_ELEVENLABS_AGENT_ID`. Keep the agent private: the app gets a signed URL from `/api/signed-url`.
 
-### 5. Run it
+### 6. Run it
 
 ```bash
 npm run dev
@@ -340,7 +376,7 @@ Open **http://localhost:3000**, allow microphone access, hit 🎤, and try:
 
 > *"Teach me how to write a simple smart contract on Solana."*
 
-Then watch the board.
+Then watch the board. No agent set up yet? Click **▶ Demo lesson** to replay the scripted counter lesson with browser speech.
 
 ---
 
@@ -395,32 +431,57 @@ The tutor uses the board for quizzes too:
 
 ```
 synapticowl/
+├── anchor/                       # ⛓️ Solana program (Anchor 0.32)
+│   ├── Anchor.toml
+│   ├── programs/synaptic_owl/src/
+│   │   ├── lib.rs                # initialize, create_lesson, register_learner, record_completion
+│   │   ├── state.rs              # Config, Lesson, Learner, Completion accounts
+│   │   └── error.rs
+│   └── tests/synaptic_owl.ts     # anchor test
 ├── config/
-│   ├── sources.json          # Doc URLs to ingest into the knowledge base
-│   └── board-tools.json      # Client tool definitions to register in ElevenLabs
+│   ├── sources.json              # Doc URLs Firecrawl crawls into the knowledge base
+│   └── board-tools.json          # Client + server tool definitions to register in ElevenLabs
+├── docs/
+│   └── HACKATHON.md              # Tracks, requirements checklist, demo script
 ├── prompts/
-│   └── persona.md            # 🎭 Persona + board-teaching rules (edit me!)
+│   └── persona.md                # 🎭 Persona + board-teaching + quiz rules (edit me!)
 ├── lessons/
-│   └── counter-program.json  # Optional pre-scripted lessons for consistent demos
+│   └── counter-program.json      # Pre-scripted lesson (demo mode; its hash is stored on-chain)
 ├── scripts/
-│   └── ingest.ts             # Fetch → chunk → embed → upsert pipeline
+│   ├── ingest.ts                 # Firecrawl → chunk → embed → Supabase pipeline
+│   └── seed-lessons.ts           # Initialize program + publish lessons on devnet
+├── supabase/migrations/
+│   └── 0001_init.sql             # pgvector doc_chunks + quiz_results
 ├── src/
-│   ├── api/
-│   │   └── retrieve.ts       # RAG retrieval endpoint used by the agent
+│   ├── app/
+│   │   ├── page.tsx              # Main screen
+│   │   └── api/
+│   │       ├── retrieve/         # Server tool: RAG search over the docs
+│   │       ├── quiz-result/      # Server tool: agent reports a graded quiz
+│   │       ├── attest/           # Builds + tutor-co-signs record_completion
+│   │       └── signed-url/       # ElevenLabs signed session URL
 │   ├── components/
-│   │   ├── VoiceWidget.tsx   # Mic button + session handling
+│   │   ├── VoiceWidget.tsx       # Mic button + agent session
+│   │   ├── ProgressPanel.tsx     # Wallet, on-chain XP/streak, claim credential
+│   │   ├── DemoPlayer.tsx        # Replays a scripted lesson without the agent
+│   │   ├── Providers.tsx         # Solana wallet providers
 │   │   └── board/
-│   │       ├── LessonBoard.tsx   # Layout: editor + diagram + terminal
-│   │       ├── CodeEditor.tsx    # Step-by-step typing, highlights, diffs
-│   │       ├── Annotations.tsx   # Callouts and arrows on code
-│   │       ├── Diagram.tsx       # Animated account/program/tx diagrams
+│   │       ├── LessonBoard.tsx   # Layout: diagram + editor + terminal
+│   │       ├── CodeEditor.tsx    # Step-by-step typing, highlights
+│   │       ├── Annotations.tsx   # Callouts on code
+│   │       ├── Diagram.tsx       # Account/program/tx diagrams
 │   │       ├── Terminal.tsx      # Simulated command output
+│   │       ├── ConceptCards.tsx  # Pinned definitions
 │   │       └── Timeline.tsx      # Rewind / replay controls
 │   └── lib/
-│       ├── board.ts          # Board state + lesson timeline
-│       ├── boardTools.ts     # Client tools the agent calls
-│       ├── elevenlabs.ts     # ElevenLabs Conversational AI client
-│       └── vectordb.ts       # Vector database client
+│       ├── board.ts              # Board state + lesson timeline (pure reducer)
+│       ├── boardTools.ts         # Client tools the agent calls
+│       ├── elevenlabs.ts         # Signed URL helper
+│       ├── embeddings.ts         # Embeddings client
+│       ├── vectordb.ts           # Supabase client + vector search
+│       └── solana/
+│           ├── program.ts        # PDAs, instruction builders, account decoding
+│           └── tutorSigner.ts    # Server-only attestation key
 ├── .env.example
 ├── package.json
 └── README.md

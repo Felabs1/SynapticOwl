@@ -1,0 +1,91 @@
+{
+  "id": 1,
+  "slug": "counter-program",
+  "title": "Your first Solana program",
+  "xpReward": 100,
+  "$comment": "Pre-scripted lesson for reliable demos. Each step is a board tool call plus the narration spoken after it. sha256 of this file is stored on-chain in the Lesson account (npm run seed:lessons).",
+  "steps": [
+    {
+      "say": "On Solana, smart contracts are called programs. We'll build a counter. First, the diagram.",
+      "tool": "draw_diagram",
+      "args": {
+        "id": "counter",
+        "nodes": [
+          { "id": "user", "label": "User", "kind": "wallet" },
+          { "id": "program", "label": "Counter Program", "kind": "program" }
+        ],
+        "edges": [{ "from": "user", "to": "program", "label": "calls" }]
+      }
+    },
+    {
+      "say": "We pull in Anchor, the framework that does the heavy lifting for us.",
+      "tool": "write_code",
+      "args": { "file": "lib.rs", "language": "rust", "code": "use anchor_lang::prelude::*;\n\n" }
+    },
+    {
+      "say": "Every program has an on-chain address. This is its ID.",
+      "tool": "write_code",
+      "args": { "file": "lib.rs", "code": "declare_id!(\"YourProgramIdHere11111111111111111111111111\");\n\n" }
+    },
+    {
+      "say": "It gets filled in after we deploy.",
+      "tool": "annotate",
+      "args": { "file": "lib.rs", "line": 3, "text": "filled in after deploy" }
+    },
+    {
+      "say": "Now the program itself. Instruction one, initialize, sets the count to zero.",
+      "tool": "write_code",
+      "args": {
+        "file": "lib.rs",
+        "code": "#[program]\npub mod counter {\n    use super::*;\n\n    pub fn initialize(ctx: Context<Initialize>) -> Result<()> {\n        ctx.accounts.counter.count = 0;\n        Ok(())\n    }\n"
+      }
+    },
+    {
+      "say": "That count lives in its own account, not in the program.",
+      "tool": "update_diagram",
+      "args": {
+        "id": "counter",
+        "changes": [
+          { "op": "add_node", "node": { "id": "acct", "label": "Counter Account", "kind": "account", "data": "count: 0" } },
+          { "op": "add_edge", "edge": { "from": "program", "to": "acct", "label": "writes" } }
+        ]
+      }
+    },
+    {
+      "say": "Instruction two, increment, adds one.",
+      "tool": "write_code",
+      "args": {
+        "file": "lib.rs",
+        "code": "\n    pub fn increment(ctx: Context<Increment>) -> Result<()> {\n        ctx.accounts.counter.count += 1;\n        Ok(())\n    }\n}\n"
+      }
+    },
+    {
+      "say": "Now the data. Our account stores a single u64.",
+      "tool": "write_code",
+      "args": { "file": "lib.rs", "code": "\n#[account]\npub struct Counter {\n    pub count: u64,\n}\n" }
+    },
+    {
+      "say": "Space is 8 bytes for Anchor's discriminator plus 8 for our number. The user pays rent, so they sign.",
+      "tool": "write_code",
+      "args": {
+        "file": "lib.rs",
+        "code": "\n#[derive(Accounts)]\npub struct Initialize<'info> {\n    #[account(init, payer = user, space = 8 + 8)]\n    pub counter: Account<'info, Counter>,\n    #[account(mut)]\n    pub user: Signer<'info>,\n    pub system_program: Program<'info, System>,\n}\n\n#[derive(Accounts)]\npub struct Increment<'info> {\n    #[account(mut)]\n    pub counter: Account<'info, Counter>,\n}\n"
+      }
+    },
+    {
+      "say": "Let's build it.",
+      "tool": "run_terminal",
+      "args": { "command": "anchor build", "output": "Compiling counter v0.1.0\n    Finished release [optimized] target(s)\n✅ Build successful" }
+    },
+    {
+      "say": "And test it: initialize, then increment twice.",
+      "tool": "update_diagram",
+      "args": { "id": "counter", "changes": [{ "op": "set_data", "nodeId": "acct", "data": "count: 2" }] }
+    },
+    {
+      "say": "That's a full Solana program. Want me to quiz you on it? Pass and you can claim an on-chain credential.",
+      "tool": null,
+      "args": null
+    }
+  ]
+}

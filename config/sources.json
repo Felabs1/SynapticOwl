@@ -1,0 +1,9 @@
+{
+  "$comment": "Crawled with Firecrawl by scripts/ingest.ts. `limit` caps pages per source.",
+  "sources": [
+    { "name": "solana-docs", "url": "https://solana.com/docs", "limit": 200, "includePaths": ["^/docs/.*"] },
+    { "name": "anchor-docs", "url": "https://www.anchor-lang.com/docs", "limit": 120, "includePaths": ["^/docs/.*"] },
+    { "name": "solana-cookbook", "url": "https://solana.com/developers/cookbook", "limit": 120, "includePaths": ["^/developers/cookbook/.*"] },
+    { "name": "solana-guides", "url": "https://solana.com/developers/guides", "limit": 80, "includePaths": ["^/developers/guides/.*"] }
+  ]
+}

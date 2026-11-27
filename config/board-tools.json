@@ -1,0 +1,198 @@
+{
+  "$comment": "Tool definitions to register on the ElevenLabs agent. Client tools run in the browser (src/lib/boardTools.ts) and names must match exactly. Server tools are webhooks into this app.",
+  "client_tools": [
+    {
+      "type": "client",
+      "name": "write_code",
+      "description": "Type 1-5 lines of code into a file on the lesson board. Call this BEFORE explaining the lines.",
+      "expects_response": false,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "file": { "type": "string", "description": "File name, e.g. lib.rs" },
+          "code": { "type": "string", "description": "The lines to type" },
+          "afterLine": { "type": "number", "description": "Insert after this 1-based line. Omit to append." },
+          "language": { "type": "string", "description": "rust | typescript | bash | toml" }
+        },
+        "required": ["file", "code"]
+      }
+    },
+    {
+      "type": "client",
+      "name": "highlight_lines",
+      "description": "Highlight a range of lines in a file you are talking about.",
+      "expects_response": false,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "file": { "type": "string" },
+          "from": { "type": "number" },
+          "to": { "type": "number" }
+        },
+        "required": ["file", "from", "to"]
+      }
+    },
+    {
+      "type": "client",
+      "name": "annotate",
+      "description": "Attach a short callout to a line (and optionally a token) in the code.",
+      "expects_response": false,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "file": { "type": "string" },
+          "line": { "type": "number" },
+          "token": { "type": "string", "description": "Exact text on that line to point at" },
+          "text": { "type": "string", "description": "Callout text, under 8 words" }
+        },
+        "required": ["file", "line", "text"]
+      }
+    },
+    {
+      "type": "client",
+      "name": "draw_diagram",
+      "description": "Draw a boxes-and-arrows diagram of wallets, programs, accounts, PDAs or transactions.",
+      "expects_response": false,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "nodes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": { "type": "string" },
+                "label": { "type": "string" },
+                "kind": { "type": "string", "description": "wallet | program | account | pda | tx" },
+                "data": { "type": "string", "description": "Optional state shown inside the box, e.g. count: 0" }
+              },
+              "required": ["id", "label", "kind"]
+            }
+          },
+          "edges": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "from": { "type": "string" },
+                "to": { "type": "string" },
+                "label": { "type": "string" }
+              },
+              "required": ["from", "to"]
+            }
+          }
+        },
+        "required": ["id", "nodes", "edges"]
+      }
+    },
+    {
+      "type": "client",
+      "name": "update_diagram",
+      "description": "Animate a change in an existing diagram: update a node's data, add nodes/edges, or pulse an edge.",
+      "expects_response": false,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "changes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "op": { "type": "string", "description": "set_data | add_node | add_edge | pulse_edge | remove_node" },
+                "nodeId": { "type": "string" },
+                "data": { "type": "string" },
+                "node": { "type": "object" },
+                "edge": { "type": "object" }
+              },
+              "required": ["op"]
+            }
+          }
+        },
+        "required": ["id", "changes"]
+      }
+    },
+    {
+      "type": "client",
+      "name": "run_terminal",
+      "description": "Show a command and its output in the board's terminal.",
+      "expects_response": false,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "command": { "type": "string" },
+          "output": { "type": "string" }
+        },
+        "required": ["command", "output"]
+      }
+    },
+    {
+      "type": "client",
+      "name": "show_concept_card",
+      "description": "Pin a short definition card to the side of the board.",
+      "expects_response": false,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "term": { "type": "string" },
+          "definition": { "type": "string" }
+        },
+        "required": ["term", "definition"]
+      }
+    },
+    {
+      "type": "client",
+      "name": "clear_board",
+      "description": "Clear the board before starting an unrelated lesson.",
+      "expects_response": false,
+      "parameters": { "type": "object", "properties": {} }
+    },
+    {
+      "type": "client",
+      "name": "get_board_state",
+      "description": "Read what is currently on the board (files and their line numbers). Use before quizzing or editing existing code.",
+      "expects_response": true,
+      "parameters": { "type": "object", "properties": {} }
+    }
+  ],
+  "server_tools": [
+    {
+      "type": "webhook",
+      "name": "search_docs",
+      "description": "Search the official Solana and Anchor docs. Call before writing any code.",
+      "api_schema": {
+        "url": "https://YOUR_DEPLOYMENT/api/retrieve",
+        "method": "POST",
+        "request_headers": { "x-owl-secret": "{{AGENT_WEBHOOK_SECRET}}" },
+        "request_body_schema": {
+          "type": "object",
+          "properties": {
+            "query": { "type": "string", "description": "What to look up" }
+          },
+          "required": ["query"]
+        }
+      }
+    },
+    {
+      "type": "webhook",
+      "name": "submit_quiz_result",
+      "description": "After grading a quiz, report the learner's score (0-100). A passing score lets the learner claim an on-chain completion credential.",
+      "api_schema": {
+        "url": "https://YOUR_DEPLOYMENT/api/quiz-result",
+        "method": "POST",
+        "request_headers": { "x-owl-secret": "{{AGENT_WEBHOOK_SECRET}}" },
+        "request_body_schema": {
+          "type": "object",
+          "properties": {
+            "wallet": { "type": "string", "description": "Use the {{wallet}} dynamic variable" },
+            "lessonId": { "type": "number" },
+            "score": { "type": "number" },
+            "summary": { "type": "string", "description": "One-line summary of the learner's answers" }
+          },
+          "required": ["wallet", "lessonId", "score", "summary"]
+        }
+      }
+    }
+  ]
+}
