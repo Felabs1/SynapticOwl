@@ -101,10 +101,29 @@
               "type": "object",
               "properties": {
                 "op": { "type": "string", "description": "set_data | add_node | add_edge | pulse_edge | remove_node" },
-                "nodeId": { "type": "string" },
-                "data": { "type": "string" },
-                "node": { "type": "object" },
-                "edge": { "type": "object" }
+                "nodeId": { "type": "string", "description": "Node to change (set_data, remove_node)" },
+                "data": { "type": "string", "description": "New state text for set_data, e.g. count: 1" },
+                "node": {
+                  "type": "object",
+                  "description": "Node to add (add_node)",
+                  "properties": {
+                    "id": { "type": "string", "description": "Unique node id" },
+                    "label": { "type": "string", "description": "Text shown in the box" },
+                    "kind": { "type": "string", "description": "wallet | program | account | pda | tx" },
+                    "data": { "type": "string", "description": "Optional state shown inside the box" }
+                  },
+                  "required": ["id", "label", "kind"]
+                },
+                "edge": {
+                  "type": "object",
+                  "description": "Edge to add or pulse (add_edge, pulse_edge)",
+                  "properties": {
+                    "from": { "type": "string", "description": "Source node id" },
+                    "to": { "type": "string", "description": "Target node id" },
+                    "label": { "type": "string", "description": "Optional arrow label" }
+                  },
+                  "required": ["from", "to"]
+                }
               },
               "required": ["op"]
             }

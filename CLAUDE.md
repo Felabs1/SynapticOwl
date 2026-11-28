@@ -9,7 +9,12 @@ submission checklist. Read both before large changes.
 
 ## Stack (decided, don't swap without asking)
 
-- **Web:** Next.js 16 App Router + React 19 + TypeScript, state in zustand. No Tailwind: plain CSS in `src/app/globals.css`.
+- **Web:** Next.js 16 App Router + React 19 + TypeScript, state in zustand. No Tailwind.
+- **UI:** ported from Teresia's Figma Make prototype. Shell in `src/components/owl/OwlApp.tsx`
+  (landing, lesson workspace, sidebar, voice dock, modals); design CSS in `src/app/owl.css` +
+  `theory.css` (keep it as the design source; put additions in `globals.css`). The "anchor"
+  lesson is the live board (`src/components/board/*`); other topics are scripted `TheoryBoard`
+  lessons from `src/components/owl/lessons.ts`. The scripted counter demo runs from `src/lib/demo.ts`.
 - **Voice:** `@elevenlabs/react` v1. Hooks need a `<ConversationProvider>` above them; client tools are passed to the provider.
 - **Knowledge base:** Firecrawl crawls the docs → OpenAI-compatible embeddings → **Supabase pgvector**.
   Supabase is a sponsor track, so keep it (also stores `quiz_results`). Not Qdrant.
@@ -25,8 +30,16 @@ submission checklist. Read both before large changes.
 - `npm run anchor:build`, `npm run anchor:deploy`: need the Solana CLI + Anchor installed.
 - `npm run seed:lessons`: initialize the program + publish `lessons/*.json` on devnet.
 - `npm run ingest`: Firecrawl → Supabase.
+- `npm run setup:agent`: create/update the ElevenLabs agent from `prompts/persona.md`,
+  `config/board-tools.json` and `config/agent-knowledge.json`. Re-run after changing any of them.
 
 Run `npm test && npm run lint` after changing anything in `src/lib/` or `lessons/`.
+
+**npm lockfile trap (npm bug #4828):** adding or moving a dependency with `npm install` can drop
+the `node_modules/@rolldown/binding-*` package entries from `package-lock.json`, and then vitest
+fails with "Cannot find native binding" for everyone. After changing dependencies, check
+`grep -c '"node_modules/@rolldown/binding-' package-lock.json` is about 16; if it's 0, run
+`rm -rf node_modules package-lock.json && npm install`.
 
 ## How the board works
 

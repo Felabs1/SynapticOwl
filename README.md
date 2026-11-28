@@ -295,6 +295,8 @@ The program only accepts a completion when **both** the learner and the tutor at
 
 The steps below show you how to configure your ElevenLabs API keys, load the Solana docs into your vector database, register the board tools, and get the tutor running.
 
+**Team members:** for the quick local setup (your own ElevenLabs key and agent, running in about 10 minutes), follow [`docs/SETUP.md`](docs/SETUP.md).
+
 ### Prerequisites
 
 - **Node.js** 20+
@@ -359,7 +361,15 @@ This script:
 
 ### 5. Set up the ElevenLabs agent
 
-> ⚡ **Quick start: skip step 4 for now.** Upload a handful of key Solana and Anchor doc pages (or PDFs of them) to the agent's built-in **Knowledge Base** and turn on its RAG option. Leave out the `search_docs` server tool and the tutor still answers from those docs. Once the Firecrawl and Supabase pipeline works, add `search_docs` and remove the uploads. The submission should use the Firecrawl/Supabase path, since that's what the sponsor tracks judge.
+**Fastest way:** put `ELEVENLABS_API_KEY` in `.env` and run
+
+```bash
+npm run setup:agent
+```
+
+It creates the agent with the persona prompt, all 9 board client tools (exact names and parameters, **Wait for response** on), the `wallet` dynamic variable, and a starter knowledge base from [`config/agent-knowledge.json`](config/agent-knowledge.json). It prints the agent ID for `.env`. After editing the persona or the tools, run it again to update the agent; anything you added in the dashboard is kept. The manual steps below are what it automates, plus the server tools, which you add once the app has a public URL.
+
+> **Quick start: skip step 4 for now.** Upload a handful of key Solana and Anchor doc pages (or PDFs of them) to the agent's built-in **Knowledge Base** and turn on its RAG option. Leave out the `search_docs` server tool and the tutor still answers from those docs. Once the Firecrawl and Supabase pipeline works, add `search_docs` and remove the uploads. The submission should use the Firecrawl/Supabase path, since that's what the sponsor tracks judge.
 
 1. In the ElevenLabs dashboard, create a new **Conversational AI agent**.
 2. Paste the contents of [`prompts/persona.md`](prompts/persona.md) into the agent's **system prompt**, and add a `wallet` **dynamic variable**.

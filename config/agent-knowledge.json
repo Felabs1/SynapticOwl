@@ -1,0 +1,15 @@
+{
+  "$comment": "Doc pages loaded into the ElevenLabs agent's built-in Knowledge Base by `npm run setup:agent` (quick-start RAG until the Firecrawl/Supabase pipeline is live). If ElevenLabs can't fetch a page, the script lists it so you can upload it by hand.",
+  "urls": [
+    "https://solana.com/docs/core/accounts",
+    "https://solana.com/docs/core/programs",
+    "https://solana.com/docs/core/pda",
+    "https://solana.com/docs/core/transactions",
+    "https://solana.com/docs/core/fees",
+    "https://www.anchor-lang.com/docs/basics/program-structure",
+    "https://www.anchor-lang.com/docs/basics/pda",
+    "https://www.anchor-lang.com/docs/references/space",
+    "https://www.anchor-lang.com/docs/references/account-constraints",
+    "https://www.anchor-lang.com/docs/references/account-types"
+  ]
+}

@@ -1,66 +1,101 @@
 "use client";
 
-import { useBoard, type DiagramNode } from "@/lib/board";
-
-const W = 180;
-const H = 64;
-const GAP = 70;
-
-const COLORS: Record<DiagramNode["kind"], string> = {
-  wallet: "#14F195",
-  program: "#9945FF",
-  account: "#00C2FF",
-  pda: "#FFB547",
-  tx: "#FF6B9A",
-};
+import { Fragment } from "react";
+import { useBoard, type DiagramEdge, type DiagramNode as Node, type NodeKind } from "@/lib/board";
+import { Icon, type IconName } from "@/components/owl/icons";
 
 /**
- * Boxes-and-arrows diagram, laid out left to right in node order.
- * TODO: smarter layout (dagre/elk) and animated transitions between states.
+ * "The big picture" panel: the active board diagram drawn as the design's vertical
+ * stack of nodes. Consecutive nodes are joined by a connector labelled with the
+ * edge between them (in either direction).
  */
+
+const ICON: Record<NodeKind, IconName> = {
+  wallet: "wallet",
+  program: "code",
+  account: "layers",
+  pda: "layers",
+  tx: "arrow",
+};
+const SUBTITLE: Record<NodeKind, string> = {
+  wallet: "Transaction signer",
+  program: "Your on-chain logic",
+  account: "Account data",
+  pda: "Program-derived address",
+  tx: "Transaction",
+};
+
+function edgeBetween(edges: DiagramEdge[], a: string, b: string) {
+  return edges.find((e) => (e.from === a && e.to === b) || (e.from === b && e.to === a));
+}
+
+function NodeBox({ node }: { node: Node }) {
+  const active = node.kind === "program";
+  return (
+    <div className={`diagram-node ${active ? "node-active" : ""}`}>
+      <span className="node-icon">
+        <Icon name={ICON[node.kind] ?? "layers"} size={18} />
+      </span>
+      <div>
+        <strong>{node.label}</strong>
+        <span>
+          {node.data ? (
+            <span className="count-value">
+              <b key={node.data}>{node.data}</b>
+            </span>
+          ) : (
+            SUBTITLE[node.kind] ?? node.kind
+          )}
+        </span>
+      </div>
+      {active && <span className="node-status" />}
+    </div>
+  );
+}
+
 export function Diagram() {
   const { diagrams, activeDiagram } = useBoard((s) => s.snapshot);
   const d = activeDiagram ? diagrams[activeDiagram] : null;
-  if (!d) return <div className="panel empty">Diagrams will appear here.</div>;
-
-  const pos = new Map(d.nodes.map((n, i) => [n.id, { x: 20 + i * (W + GAP), y: 40 }]));
-  const width = 40 + d.nodes.length * (W + GAP);
 
   return (
-    <div className="panel diagram">
-      <svg viewBox={`0 0 ${width} 160`} width="100%">
-        <defs>
-          <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
-            <path d="M0,0 L10,5 L0,10 z" fill="currentColor" />
-          </marker>
-        </defs>
-        {d.edges.map((e, i) => {
-          const a = pos.get(e.from);
-          const b = pos.get(e.to);
-          if (!a || !b) return null;
-          const pulsing = d.pulse === `${e.from}->${e.to}`;
-          return (
-            <g key={i} className={pulsing ? "pulse" : ""}>
-              <line x1={a.x + W} y1={a.y + H / 2} x2={b.x} y2={b.y + H / 2} stroke="currentColor" markerEnd="url(#arrow)" />
-              {e.label && (
-                <text x={(a.x + W + b.x) / 2} y={a.y + H / 2 - 8} textAnchor="middle" className="edge-label">
-                  {e.label}
-                </text>
-              )}
-            </g>
-          );
-        })}
-        {d.nodes.map((n) => {
-          const p = pos.get(n.id)!;
-          return (
-            <g key={n.id} className="node">
-              <rect x={p.x} y={p.y} width={W} height={H} rx={10} fill="none" stroke={COLORS[n.kind] ?? "#888"} strokeWidth={2} />
-              <text x={p.x + W / 2} y={p.y + 26} textAnchor="middle" className="node-label">{n.label}</text>
-              {n.data && <text x={p.x + W / 2} y={p.y + 48} textAnchor="middle" className="node-data">{n.data}</text>}
-            </g>
-          );
-        })}
-      </svg>
-    </div>
+    <section className="panel diagram-panel">
+      <div className="panel-heading">
+        <span>
+          <Icon name="layers" size={15} /> THE BIG PICTURE
+        </span>
+        <span className="live-label">
+          <span className="tiny-dot green" /> Live
+        </span>
+      </div>
+      <div className="diagram-canvas">
+        <div className="diagram-grid" />
+        {!d ? (
+          <p className="board-empty-note">Accounts and programs get drawn here as Owl explains them.</p>
+        ) : (
+          <>
+            {d.nodes.map((node, i) => {
+              const next = d.nodes[i + 1];
+              const edge = next ? edgeBetween(d.edges, node.id, next.id) : undefined;
+              const pulsing = !!edge && d.pulse === `${edge.from}->${edge.to}`;
+              return (
+                <Fragment key={node.id}>
+                  <NodeBox node={node} />
+                  {next && (
+                    <div className={`diagram-connector ${next.kind === "account" || next.kind === "pda" ? "green-connector" : ""} ${pulsing ? "connector-pulse" : ""}`}>
+                      <span className="connector-line" />
+                      {edge?.label && <span className="connector-label">{edge.label}</span>}
+                      <span className="connector-arrow">⌄</span>
+                    </div>
+                  )}
+                </Fragment>
+              );
+            })}
+            <div className="diagram-legend">
+              <span className="tiny-dot purple" /> Program <span className="tiny-dot green" /> Account data
+            </div>
+          </>
+        )}
+      </div>
+    </section>
   );
 }

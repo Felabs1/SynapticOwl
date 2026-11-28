@@ -46,7 +46,7 @@ const BAD_CALLS: { label: string; tool: BoardToolKey; args: unknown }[] = [
 ];
 
 export default function DebugPage() {
-  const reset = useBoard((s) => s.reset);
+  const { reset, timeline, cursor, seek } = useBoard();
   const [tool, setTool] = useState<BoardToolKey>("write_code");
   const [json, setJson] = useState(JSON.stringify(SAMPLES.write_code, null, 2));
   const [log, setLog] = useState<{ tool: string; result: string }[]>([]);
@@ -75,10 +75,10 @@ export default function DebugPage() {
   };
 
   return (
-    <main>
+    <main className="debug-page">
       <header>
-        <h1>🦉 Board debugger</h1>
-        <a href="/" className="muted">← back to the app</a>
+        <h1>Board debugger</h1>
+        <a href="/">← back to the app</a>
       </header>
 
       <div className="debug">
@@ -114,7 +114,7 @@ export default function DebugPage() {
 
         <section className="panel debug-log" aria-live="polite">
           <h3>What the agent gets back</h3>
-          {log.length === 0 && <p className="muted">Nothing called yet.</p>}
+          {log.length === 0 && <p className="credential-hint">Nothing called yet.</p>}
           {log.map((e, i) => (
             <div key={i} className={e.result === "ok" ? "" : "err"}>
               <b>{e.tool}</b>
@@ -124,7 +124,23 @@ export default function DebugPage() {
         </section>
       </div>
 
-      <LessonBoard />
+      <div className="debug-steps">
+        <span>Timeline</span>
+        <input
+          type="range"
+          min={0}
+          max={timeline.length}
+          value={cursor}
+          onChange={(e) => seek(Number(e.target.value))}
+          aria-label="Board timeline"
+        />
+        <span>
+          {cursor}/{timeline.length}
+        </span>
+      </div>
+      <div className="debug-board">
+        <LessonBoard />
+      </div>
     </main>
   );
 }
