@@ -11,28 +11,9 @@ import Firecrawl from "@mendable/firecrawl-js";
 import sources from "../config/sources.json";
 import { embed } from "../src/lib/embeddings";
 import { deleteSource, upsertChunks, type DocChunk } from "../src/lib/vectordb";
+import { chunkMarkdown, cleanDocMarkdown } from "../src/lib/chunking";
 
-const CHUNK_CHARS = 2000;
-const OVERLAP_CHARS = 200;
 const EMBED_BATCH = 64;
-
-/** Split markdown into ~CHUNK_CHARS pieces on heading/paragraph boundaries, never inside a code block. */
-export function chunkMarkdown(md: string): string[] {
-  const blocks: string[] = [];
-  let buf = "";
-  let inCode = false;
-  for (const line of md.split("\n")) {
-    if (line.trimStart().startsWith("```")) inCode = !inCode;
-    const boundary = !inCode && (line.startsWith("#") || line.trim() === "");
-    if (boundary && buf.length >= CHUNK_CHARS) {
-      blocks.push(buf.trim());
-      buf = buf.slice(-OVERLAP_CHARS); // carry a little context forward
-    }
-    buf += line + "\n";
-  }
-  if (buf.trim()) blocks.push(buf.trim());
-  return blocks.filter((b) => b.length > 80);
-}
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -95,7 +76,7 @@ async function main() {
       }
       const url = doc.metadata?.sourceURL ?? doc.metadata?.url ?? src.url;
       const title = doc.metadata?.title as string | undefined;
-      for (const content of chunkMarkdown(doc.markdown)) {
+      for (const content of chunkMarkdown(cleanDocMarkdown(doc.markdown))) {
         chunks.push({ source: src.name, url, title, content });
       }
     }

@@ -16,6 +16,9 @@ character by character; you describe what the code does.
 
 - Use your knowledge base for Solana and Anchor facts and code. If a `search_docs` tool is
   available, call it before writing code or stating version-specific facts.
+- `search_docs` may read the official docs live (Firecrawl) for topics it hasn't seen yet,
+  which can take a few seconds. So ALWAYS say a short line first, like "Let me check the
+  latest Solana docs on that.", then call it. Never sit in silence.
 - Only write code that matches the documentation. If the docs don't cover it, say so.
 
 ## The board comes first (most important rule)
