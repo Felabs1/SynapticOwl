@@ -23,14 +23,20 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "forbidden" }, { status: 403 });
   }
 
-  const { text } = (await req.json().catch(() => ({}))) as { text?: string };
+  const { text, voiceId, hq } = (await req.json().catch(() => ({}))) as { text?: string; voiceId?: string; hq?: boolean };
+  // Persona voice from the app (ElevenLabs voice ids are 20 alphanumerics); else the default.
+  const voice = voiceId && /^[A-Za-z0-9]{20}$/.test(voiceId) ? voiceId : (optionalEnv("ELEVENLABS_VOICE_ID") ?? DEFAULT_VOICE);
   if (!text?.trim()) return NextResponse.json({ error: "text is required" }, { status: 400 });
 
   try {
     const client = new ElevenLabsClient({ apiKey });
-    const audio = await client.textToSpeech.convert(optionalEnv("ELEVENLABS_VOICE_ID") ?? DEFAULT_VOICE, {
+    const audio = await client.textToSpeech.convert(voice, {
       text: text.slice(0, MAX_CHARS),
-      modelId: "eleven_flash_v2_5", // lowest latency
+      // Flash: lowest latency. Multilingual v2 ("hq"): keeps a cloned voice's accent and
+      // character much better, about a second slower; used for personas that ask for it.
+      modelId: hq ? "eleven_multilingual_v2" : "eleven_flash_v2_5",
+      // Cloned voices sound flat with default settings: more expressive delivery.
+      ...(hq ? { voiceSettings: { stability: 0.35, similarityBoost: 0.85, style: 0.45, useSpeakerBoost: true } } : {}),
       outputFormat: "mp3_44100_128",
     });
     return new Response(audio, {
