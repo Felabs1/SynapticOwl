@@ -1,56 +1,99 @@
-:root {
-  --bg: #0d0b14;
-  --panel: #16131f;
-  --border: #2a2438;
-  --text: #ece9f5;
-  --muted: #8e87a3;
-  --accent: #9945ff;
-  --green: #14f195;
-  --lit: rgba(153, 69, 255, 0.18);
-  --mono: ui-monospace, "JetBrains Mono", Menlo, monospace;
+/*
+ * Additions on top of the design (owl.css / theory.css) for parts the prototype
+ * didn't have: wallet + XP, credential card, live annotations, empty states, /debug.
+ * Colours follow the prototype's palette.
+ */
+
+/* ---- Wallet + XP (header) ---- */
+.wallet-chip { display: flex; align-items: center; gap: 10px; }
+.xp-pill {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 11px; font-weight: 600; color: #cdb6ec;
+  padding: 6px 10px; border: 1px solid #3a2d4d; border-radius: 999px; background: #1a1524;
+}
+.xp-divider { width: 1px; height: 12px; background: #3a2d4d; }
+.wallet-chip .wallet-adapter-button {
+  height: 34px; padding: 0 14px; font: 600 12px "Inter", sans-serif; border-radius: 9px;
+  background: linear-gradient(135deg, #7c3aed, #9945ff); line-height: 34px;
+}
+.wallet-chip .wallet-adapter-button:not([disabled]):hover { background: linear-gradient(135deg, #8b4bf5, #a65cff); }
+.wallet-chip .wallet-adapter-button-start-icon { width: 16px; height: 16px; margin-right: 8px; }
+.wallet-adapter-modal-wrapper { font-family: "Inter", sans-serif; }
+
+/* ---- Credential card (sidebar) ---- */
+.credential-card {
+  border: 1px solid #2f4a3f; border-radius: 9px; padding: 13px; margin-top: 4px;
+  background: linear-gradient(110deg, #14201c, #12161a);
+}
+.credential-top { display: flex; gap: 11px; align-items: flex-start; }
+.credential-top strong { display: block; font-size: 10px; font-weight: 550; color: #e8e7f1; }
+.credential-top > span:last-child > span { display: block; margin-top: 5px; font-size: 8px; color: #8f9a96; line-height: 1.8; }
+@media (min-width: 1550px) {
+  .credential-top strong { font-size: 12px; }
+  .credential-top > span:last-child > span { font-size: 10px; }
+}
+.credential-top .concept-icon { color: #3fd8a0; }
+.credential-button {
+  margin-top: 11px; width: 100%; display: inline-flex; justify-content: center; align-items: center; gap: 6px;
+  padding: 7px 12px; border-radius: 8px; font-size: 10px; font-weight: 600;
+  color: #0b0b14; background: #14f195;
+}
+.credential-button:hover:not(:disabled) { background: #3ff7ac; color: #0b0b14; }
+.credential-hint { display: block; margin-top: 10px; font-size: 9px; color: #7f7690; }
+.credential-status { margin-top: 8px; font-size: 9px; color: #b9b2c7; word-break: break-word; }
+
+.voice-quiz-button {
+  margin-top: 14px; width: 100%; display: inline-flex; justify-content: center; align-items: center; gap: 7px;
+  padding: 9px 12px; border-radius: 9px; font-size: 10px; font-weight: 600;
+  border: 1px solid #5a3c74; color: #d6bdf5; background: #241a30;
 }
 
-* { box-sizing: border-box; }
-body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 system-ui, sans-serif; }
-main { max-width: 1200px; margin: 0 auto; padding: 20px; display: grid; gap: 16px; }
-header { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
-h1 { margin: 0; font-size: 22px; }
-button, select { background: var(--panel); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px; cursor: pointer; }
-button:disabled { opacity: 0.4; cursor: default; }
-.muted { color: var(--muted); font-size: 13px; }
+/* ---- Live board ---- */
+.board-empty { display: flex; align-items: center; justify-content: center; }
+.board-empty p, .board-empty-note {
+  max-width: 260px; text-align: center; font-size: 12px; line-height: 1.6; color: #6f6880; position: relative; z-index: 1;
+}
+.file-tab-inactive { opacity: 0.55; }
+.live-annotations { display: inline-flex; gap: 6px; margin-left: 14px; align-self: center; }
+.live-annotations .annotation-stem { display: none; }
+.connector-pulse .connector-line { background: linear-gradient(#14f195, #9effd4, #14f195); box-shadow: 0 0 10px #14f19588; }
 
-.controls, .voice, .progress, .timeline { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-.mic { background: var(--accent); border: none; font-weight: 600; padding: 12px 20px; border-radius: 999px; }
-.mic.live { background: #e5484d; animation: pulse 1.4s infinite; }
+/* ---- /debug ---- */
+.debug-page { min-height: 100vh; padding: 20px; display: grid; gap: 16px; background: #0b0b14; }
+.debug-page header { display: flex; justify-content: space-between; align-items: center; }
+.debug-page h1 { font-size: 20px; font-weight: 700; }
+.debug-page a { color: #b48cf0; font-size: 13px; }
+.debug { display: grid; grid-template-columns: 3fr 2fr; gap: 12px; }
+.debug .panel { padding: 14px; }
+.debug-tools { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.debug-tools button {
+  font: 11px "JetBrains Mono", monospace; padding: 6px 10px; border: 1px solid #2d263a; border-radius: 7px; background: #171522;
+}
+.debug-tools button.active, .debug-tools button.primary { border-color: #9945ff; background: #241a30; }
+.debug textarea {
+  width: 100%; background: #07060b; border: 1px solid #262337; border-radius: 8px; padding: 10px;
+  font: 11px/1.5 "JetBrains Mono", monospace; resize: vertical;
+}
+.debug h3 { font-size: 11px; letter-spacing: 0.06em; color: #7f7690; margin: 12px 0 4px; }
+.debug-log { max-height: 420px; overflow: auto; }
+.debug-log > div { border-bottom: 1px solid #262337; padding: 6px 0; font-size: 12px; }
+.debug-log pre { margin-top: 2px; white-space: pre-wrap; font: 11px "JetBrains Mono", monospace; color: #14f195; }
+.debug-log .err pre { color: #ff6b6b; }
+.debug-board { height: 640px; display: flex; flex-direction: column; gap: 14px; }
+.debug-steps { display: flex; align-items: center; gap: 10px; font-size: 12px; color: #8c84a0; }
+.debug-steps input { flex: 1; accent-color: #9945ff; }
 
-.board { display: grid; gap: 12px; }
-.board-main { display: grid; grid-template-columns: 1fr auto; gap: 12px; }
-.panel { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 12px; overflow: auto; }
-.panel.empty { color: var(--muted); text-align: center; padding: 32px; }
-
-.editor .tab { font: 12px var(--mono); color: var(--muted); margin-bottom: 8px; }
-.editor pre { margin: 0; font: 13px/1.6 var(--mono); }
-.line { display: flex; gap: 12px; padding: 0 6px; border-radius: 4px; transition: background 0.3s; }
-.line.lit { background: var(--lit); }
-.ln { color: var(--muted); width: 2ch; text-align: right; user-select: none; }
-.line code { white-space: pre; }
-.annotations { margin-left: auto; display: flex; gap: 6px; }
-.callout { background: var(--accent); color: white; font: 11px system-ui; padding: 1px 8px; border-radius: 999px; white-space: nowrap; }
-
-.diagram svg { color: var(--muted); font-family: system-ui; }
-.node-label { fill: var(--text); font-size: 14px; font-weight: 600; }
-.node-data { fill: var(--green); font: 12px var(--mono); }
-.edge-label { fill: var(--muted); font-size: 11px; }
-.pulse line { stroke: var(--green); stroke-width: 3; }
-
-.terminal { background: #07060b; font: 13px var(--mono); }
-.terminal .cmd { color: var(--green); }
-.terminal .out { margin: 4px 0 12px; white-space: pre-wrap; color: var(--muted); }
-
-.cards { display: grid; gap: 8px; align-content: start; width: 240px; }
-.card { background: var(--panel); border: 1px solid var(--accent); border-radius: 10px; padding: 10px; font-size: 13px; }
-.card p { margin: 4px 0 0; color: var(--muted); }
-
-.timeline input[type="range"] { flex: 1; min-width: 160px; accent-color: var(--accent); }
-
-@keyframes pulse { 50% { opacity: 0.7; } }
+/* ---- Landing: type a question (no mic needed) ---- */
+.landing-ask {
+  position: relative; z-index: 2; display: flex; align-items: center; gap: 10px;
+  width: min(520px, calc(100vw - 40px)); margin: 18px auto 4px; padding: 6px 6px 6px 16px;
+  border: 1px solid #3a2d4d; border-radius: 999px; background: #15121eee; color: #a98bd0;
+  box-shadow: 0 10px 30px #0006;
+}
+.landing-ask:focus-within { border-color: #8a5cc6; }
+.landing-ask input { flex: 1; min-width: 0; font-size: 13px; color: #e8e7f1; padding: 8px 0; }
+.landing-ask input::placeholder { color: #6f6880; }
+.landing-ask button {
+  width: 36px; height: 36px; border-radius: 999px; display: grid; place-items: center;
+  background: linear-gradient(135deg, #7c3aed, #9945ff); color: #fff;
+}

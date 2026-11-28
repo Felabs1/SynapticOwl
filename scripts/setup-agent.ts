@@ -1,0 +1,195 @@
+/**
+ * Creates (or updates) the SynapticOwl ElevenLabs agent from files in this repo:
+ *   - system prompt     ← prompts/persona.md
+ *   - client tools      ← config/board-tools.json (client_tools)
+ *   - knowledge base    ← config/agent-knowledge.json (quick-start RAG)
+ *
+ *   npm run setup:agent            # create, or update if NEXT_PUBLIC_ELEVENLABS_AGENT_ID is set
+ *   npm run setup:agent -- --no-kb # skip the knowledge base step
+ *
+ * Needs ELEVENLABS_API_KEY in .env. Safe to re-run: tools and docs are matched by name
+ * and updated instead of duplicated.
+ *
+ * Server tools (search_docs, submit_quiz_result) are NOT created here: they need the
+ * deployed app URL. Add them in the dashboard once the app is on Vercel.
+ */
+import "dotenv/config";
+import { readFileSync } from "fs";
+import { join } from "path";
+import { ElevenLabsClient, type ElevenLabs } from "@elevenlabs/elevenlabs-js";
+import boardTools from "../config/board-tools.json";
+import knowledge from "../config/agent-knowledge.json";
+
+const AGENT_NAME = "SynapticOwl";
+const FIRST_MESSAGE = "Hey, I'm Owl! Ask me anything about Solana and I'll build it on the board while I explain.";
+const LLM = (process.env.ELEVENLABS_LLM ?? "claude-sonnet-4-5") as ElevenLabs.Llm;
+
+type JsonSchema = {
+  type: string;
+  description?: string;
+  properties?: Record<string, JsonSchema>;
+  required?: string[];
+  items?: JsonSchema;
+};
+
+/** ElevenLabs wants a description on every property; fill one in from the key if missing. */
+function toElevenSchema(s: JsonSchema, key: string): any {
+  const description = s.description ?? key;
+  if (s.type === "object") {
+    return {
+      type: "object",
+      description,
+      properties: Object.fromEntries(
+        Object.entries(s.properties ?? {}).map(([k, v]) => [k, toElevenSchema(v, k)])
+      ),
+      required: s.required ?? [],
+    };
+  }
+  if (s.type === "array") {
+    return { type: "array", description, items: toElevenSchema(s.items ?? { type: "string" }, `${key} item`) };
+  }
+  return { type: s.type, description };
+}
+
+async function listAll<T>(fetchPage: (cursor?: string) => Promise<{ items: T[]; next?: string; hasMore: boolean }>) {
+  const out: T[] = [];
+  let cursor: string | undefined;
+  do {
+    const page = await fetchPage(cursor);
+    out.push(...page.items);
+    cursor = page.hasMore ? page.next : undefined;
+  } while (cursor);
+  return out;
+}
+
+async function main() {
+  const apiKey = process.env.ELEVENLABS_API_KEY;
+  if (!apiKey) throw new Error("Set ELEVENLABS_API_KEY in .env first");
+  const client = new ElevenLabsClient({ apiKey });
+  const existingAgentId = process.env.NEXT_PUBLIC_ELEVENLABS_AGENT_ID || undefined;
+  const skipKb = process.argv.includes("--no-kb");
+
+  // 1. Client tools ----------------------------------------------------------
+  console.log("🔧 Client tools");
+  const existingTools = await listAll(async (cursor) => {
+    const r = await client.conversationalAi.tools.list({ cursor } as any);
+    return { items: r.tools, next: r.nextCursor, hasMore: r.hasMore };
+  });
+  const byName = new Map(existingTools.map((t) => [t.toolConfig.name, t.id]));
+
+  const toolIds: string[] = [];
+  for (const t of boardTools.client_tools) {
+    const params = t.parameters as JsonSchema;
+    const hasParams = Object.keys(params.properties ?? {}).length > 0;
+    const request: ElevenLabs.ToolRequestModel = {
+      toolConfig: {
+        type: "client",
+        name: t.name,
+        description: t.description,
+        expectsResponse: true, // the board replies "ok" or "error: ..." for the agent to act on
+        responseTimeoutSecs: 10,
+        ...(hasParams ? { parameters: toElevenSchema(params, t.name) } : {}),
+      },
+    };
+    const id = byName.get(t.name);
+    if (id) {
+      await client.conversationalAi.tools.update(id, request);
+      console.log(`   ↻ ${t.name}`);
+      toolIds.push(id);
+    } else {
+      const created = await client.conversationalAi.tools.create(request);
+      console.log(`   + ${t.name}`);
+      toolIds.push(created.id);
+    }
+  }
+
+  // 2. Knowledge base --------------------------------------------------------
+  const kb: ElevenLabs.KnowledgeBaseLocator[] = [];
+  const failed: string[] = [];
+  if (!skipKb) {
+    console.log("📚 Knowledge base");
+    const docs = await listAll(async (cursor) => {
+      const r = await client.conversationalAi.knowledgeBase.list({ cursor, pageSize: 100 });
+      return { items: r.documents, next: r.nextCursor, hasMore: r.hasMore };
+    });
+    const docByName = new Map(docs.filter((d) => d.type === "url").map((d) => [d.name, d.id]));
+
+    for (const url of knowledge.urls) {
+      try {
+        let id = docByName.get(url);
+        if (!id) {
+          id = (await client.conversationalAi.knowledgeBase.documents.createFromUrl({ url, name: url })).id;
+          console.log(`   + ${url}`);
+        } else {
+          console.log(`   ✓ ${url}`);
+        }
+        kb.push({ type: "url", name: url, id, usageMode: "auto" });
+      } catch (e) {
+        failed.push(url);
+        console.log(`   ✗ ${url} (${e instanceof Error ? e.message.split("\n")[0] : e})`);
+      }
+    }
+  }
+
+  // 3. Agent -----------------------------------------------------------------
+  // On update, keep tools and docs that were added in the dashboard (server tools,
+  // manually uploaded PDFs) so re-running this script never removes them.
+  if (existingAgentId) {
+    const current = await client.conversationalAi.agents.get(existingAgentId);
+    const prompt = current.conversationConfig.agent?.prompt;
+    for (const id of prompt?.toolIds ?? []) if (!toolIds.includes(id)) toolIds.push(id);
+    if (!skipKb) {
+      for (const doc of prompt?.knowledgeBase ?? []) {
+        if (!kb.some((d) => d.id === doc.id)) kb.push(doc as ElevenLabs.KnowledgeBaseLocator);
+      }
+    }
+  }
+
+  const persona = readFileSync(join(__dirname, "../prompts/persona.md"), "utf8");
+  const conversationConfig = {
+    agent: {
+      firstMessage: FIRST_MESSAGE,
+      language: "en",
+      dynamicVariables: {
+        dynamicVariablePlaceholders: { wallet: "", persona: "Sol, a high-energy tech YouTuber: enthusiastic, uses analogies, always accurate" },
+      },
+      prompt: {
+        prompt: persona,
+        llm: LLM,
+        temperature: 0.4,
+        toolIds,
+        ...(skipKb ? {} : { knowledgeBase: kb, rag: { enabled: kb.length > 0 } }),
+      },
+    },
+    ...(process.env.ELEVENLABS_VOICE_ID ? { tts: { voiceId: process.env.ELEVENLABS_VOICE_ID } } : {}),
+  } as ElevenLabs.ConversationalConfig;
+
+  // Let the app start text-only sessions (type mode, for learners without a mic).
+  const platformSettings = {
+    overrides: { conversationConfigOverride: { conversation: { textOnly: true } } },
+  } as ElevenLabs.AgentPlatformSettingsRequestModel;
+
+  let agentId = existingAgentId;
+  if (agentId) {
+    await client.conversationalAi.agents.update(agentId, { name: AGENT_NAME, conversationConfig, platformSettings } as any);
+    console.log(`🦉 Updated agent ${agentId}`);
+  } else {
+    agentId = (await client.conversationalAi.agents.create({ name: AGENT_NAME, conversationConfig, platformSettings })).agentId;
+    console.log(`🦉 Created agent ${agentId}`);
+    console.log(`\n👉 Add this to .env:\nNEXT_PUBLIC_ELEVENLABS_AGENT_ID=${agentId}`);
+  }
+
+  console.log(`\nLLM: ${LLM}  ·  tools: ${toolIds.length}  ·  docs: ${kb.length}${failed.length ? `  ·  failed: ${failed.length}` : ""}`);
+  if (failed.length) {
+    console.log("\nElevenLabs couldn't fetch these pages. Open each in your browser, save it as PDF, and upload it");
+    console.log("in the dashboard (your agent → Knowledge Base → Add document). Re-running this script keeps them:");
+    failed.forEach((u) => console.log(`  - ${u}`));
+  }
+  console.log("\nStill to do in the dashboard later: server tools search_docs + submit_quiz_result (need the Vercel URL).");
+}
+
+main().catch((e) => {
+  // API errors carry a JSON body explaining what was rejected; plain errors just need the message.
+  console.error("\n❌", e?.body ? JSON.stringify(e.body, null, 2) : e?.message ?? e);
+  process.exit(1);
+});
