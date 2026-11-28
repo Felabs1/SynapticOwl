@@ -35,11 +35,14 @@ const IDLE_END_MS = 2 * 60_000; // no messages, speech or typing for 2 minutes
 const HIDDEN_END_MS = 30_000; // tab hidden / switched away for 30 seconds
 /** How the current agent session was started. Read by the onMessage callback. */
 const session = { mode: "voice" as "voice" | "text" };
+/** Each persona: personality (sent as {{persona}}) + its own ElevenLabs voice (premade voices). */
 const PERSONAS = [
-  { name: "Sol, Hype YouTuber", blurb: "Big energy. Clear explanations.", style: "Sol, a high-energy tech YouTuber: enthusiastic, uses analogies, always accurate" },
-  { name: "Professor Ledger", blurb: "Deep dives. First principles.", style: "Professor Ledger, a rigorous computer science professor: precise terms, first principles, probing follow-up questions" },
-  { name: "Calm Mentor", blurb: "Slow down. Make it stick.", style: "a calm, patient mentor: slow pace, small steps, lots of reassurance" },
+  { name: "Sol, Hype YouTuber", blurb: "Big energy. Clear explanations.", voiceId: "TX3LPaxmHKxFdv7VOQHJ" /* Liam */, style: "Sol, a high-energy tech YouTuber: enthusiastic, uses analogies, always accurate" },
+  { name: "Professor Ledger", blurb: "Deep dives. First principles.", voiceId: "onwK4e9ZLuTAKqWW03F9" /* Daniel */, style: "Professor Ledger, a rigorous computer science professor: precise terms, first principles, probing follow-up questions" },
+  { name: "Calm Mentor", blurb: "Slow down. Make it stick.", voiceId: "SAz9YHcvj6GT2YYXdXww" /* River */, style: "a calm, patient mentor: slow pace, small steps, lots of reassurance" },
 ];
+const PERSONA_KEY = "synapticowl.persona";
+const personaByName = (name: string) => PERSONAS.find((p) => p.name === name) ?? PERSONAS[0];
 /** Playback speed → ms per typed character on the board. */
 const TYPING_MS: Record<number, number> = { 0.75: 26, 1: 18, 1.5: 10 };
 
@@ -110,7 +113,11 @@ function Shell() {
   const [step, setStep] = useState(0);
   const [paused, setPaused] = useState(false);
   const [speed, setSpeed] = useState(1);
-  const [persona, setPersona] = useState(PERSONAS[0].name);
+  // Remember the chosen tutor across reloads.
+  const [persona, setPersona] = useState(() => {
+    const saved = typeof window !== "undefined" ? window.localStorage.getItem(PERSONA_KEY) : null;
+    return saved && PERSONAS.some((p) => p.name === saved) ? saved : PERSONAS[0].name;
+  });
   const [personaOpen, setPersonaOpen] = useState(false);
   const [settings, setSettings] = useState(false);
   const [sound, setSound] = useState(true);
@@ -202,8 +209,10 @@ function Shell() {
           textOnly: mode === "text",
           dynamicVariables: {
             wallet: publicKey?.toBase58() ?? "",
-            persona: PERSONAS.find((p) => p.name === persona)?.style ?? PERSONAS[0].style,
+            persona: personaByName(persona).style,
           },
+          // The persona's own voice for this session.
+          overrides: { tts: { voiceId: personaByName(persona).voiceId } },
         });
       } catch (e) {
         setVoiceError(e instanceof Error ? e.message : String(e));
@@ -220,6 +229,15 @@ function Shell() {
       pendingMessage.current = null;
     }
   }, [live, conversation]);
+
+  // Narration and saved choice follow the selected persona.
+  useEffect(() => {
+    const p = personaByName(persona);
+    narrator.setVoice(p.voiceId, "hq" in p && p.hq === true);
+    window.localStorage.setItem(PERSONA_KEY, persona);
+  }, [persona]);
+  const startTutorRef = useRef(startTutor);
+  startTutorRef.current = startTutor;
 
   const stopTutor = useCallback(() => {
     conversation.endSession();
@@ -551,8 +569,15 @@ function Shell() {
                   <button
                     key={p.name}
                     onClick={() => {
-                      setPersona(p.name);
                       setPersonaOpen(false);
+                      if (p.name === persona) return;
+                      setPersona(p.name);
+                      // Mid-session: restart in the new persona's voice, same mode (talk / type).
+                      if (live) {
+                        const mode = sessionMode;
+                        stopTutor();
+                        window.setTimeout(() => startTutorRef.current(undefined, mode), 500);
+                      }
                     }}
                   >
                     <span className={`persona-option-avatar persona-${i}`}>
@@ -560,7 +585,7 @@ function Shell() {
                     </span>
                     <span>
                       <strong>{p.name}</strong>
-                      <small>{live ? "Applies from your next session" : p.blurb}</small>
+                      <small>{live && p.name !== persona ? "Switches voice now" : p.blurb}</small>
                     </span>
                     {persona === p.name && <Icon name="check" size={15} />}
                   </button>

@@ -270,9 +270,10 @@ async function main() {
     ...(optionalEnv("ELEVENLABS_VOICE_ID") ? { tts: { voiceId: optionalEnv("ELEVENLABS_VOICE_ID") } } : {}),
   } as ElevenLabs.ConversationalConfig;
 
-  // Let the app start text-only sessions (type mode, for learners without a mic).
+  // Session overrides the app is allowed to send.
   const platformSettings = {
-    overrides: { conversationConfigOverride: { conversation: { textOnly: true } } },
+    // textOnly: type mode for learners without a mic.  tts.voiceId: each persona has its own voice.
+    overrides: { conversationConfigOverride: { conversation: { textOnly: true }, tts: { voiceId: true } } },
   } as ElevenLabs.AgentPlatformSettingsRequestModel;
 
   let agentId = existingAgentId;

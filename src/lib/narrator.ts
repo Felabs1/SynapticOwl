@@ -32,6 +32,9 @@ export const useNarrator = create<NarratorStore>((set) => ({
 }));
 
 const cache = new Map<string, Promise<string | null>>();
+/** The current persona's ElevenLabs voice (set by the app). */
+let voiceId: string | undefined;
+let voiceHq = false;
 let ttsAvailable = true;
 let current: { audio?: HTMLAudioElement; finish: () => void } | null = null;
 let token = 0;
@@ -41,12 +44,13 @@ let draining = false;
 
 function fetchAudio(text: string): Promise<string | null> {
   if (!ttsAvailable) return Promise.resolve(null);
-  let p = cache.get(text);
+  const cacheKey = `${voiceId ?? ""}|${voiceHq ? "hq" : ""}|${text}`;
+  let p = cache.get(cacheKey);
   if (!p) {
     p = fetch("/api/tts", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ text }),
+      body: JSON.stringify({ text, voiceId, hq: voiceHq }),
     })
       .then(async (r) => {
         if (r.status === 503) ttsAvailable = false; // not configured: stop trying
@@ -54,8 +58,8 @@ function fetchAudio(text: string): Promise<string | null> {
         return URL.createObjectURL(await r.blob());
       })
       .catch(() => null);
-    cache.set(text, p);
-    p.then((url) => url === null && cache.delete(text));
+    cache.set(cacheKey, p);
+    p.then((url) => url === null && cache.delete(cacheKey));
   }
   return p;
 }
@@ -127,6 +131,12 @@ async function drain() {
 }
 
 export const narrator = {
+  /** Use this ElevenLabs voice for narration (the selected persona's voice). */
+  setVoice(id: string | undefined, hq = false) {
+    voiceId = id;
+    voiceHq = hq;
+  },
+
   /** Interrupt whatever is playing and speak `text`; resolves when it finishes or is interrupted. */
   async speak(text: string): Promise<void> {
     narrator.stop();
