@@ -346,7 +346,7 @@ npm run seed:lessons
 
 ### 4. Load the Solana docs into your knowledge base
 
-Run [`supabase/migrations/0001_init.sql`](supabase/migrations/0001_init.sql) in the Supabase SQL editor (or `supabase db push`), then:
+Run [`supabase/migrations/0001_init.sql`](supabase/migrations/0001_init.sql) and then [`0002_grants.sql`](supabase/migrations/0002_grants.sql) in the Supabase SQL editor (or `supabase db push`), then:
 
 ```bash
 npm run ingest
@@ -354,7 +354,7 @@ npm run ingest
 
 This script:
 
-1.  **Crawls** the sources listed in `config/sources.json` with **Firecrawl** (official Solana docs, Anchor docs, cookbook, guides) as clean markdown.
+1.  **Scrapes** the doc pages listed in `config/sources.json` with **Firecrawl** batch scrape (official Solana docs, Anchor docs, cookbook, guides) as clean markdown.
 2.  **Chunks** each page into overlapping sections sized for retrieval, keeping code blocks whole.
 3.  **Embeds** each chunk.
 4.  **Upserts** the chunks into the Supabase `doc_chunks` table, keeping source URLs as metadata.

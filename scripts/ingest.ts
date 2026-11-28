@@ -1,5 +1,7 @@
 /**
- * Knowledge-base ingestion: Firecrawl crawl → chunk → embed → upsert into Supabase pgvector.
+ * Knowledge-base ingestion: Firecrawl → chunk → embed → upsert into Supabase pgvector.
+ * Sources with a `urls` list are fetched with one Firecrawl batch scrape (solana.com's docs
+ * navigation is built with JavaScript, so a crawl can't discover pages); others are crawled.
  *   npm run ingest                            # all sources in config/sources.json
  *   npm run ingest -- anchor-docs             # one source
  *   npm run ingest -- anchor-docs --limit 15  # small test crawl (saves Firecrawl credits)
@@ -32,6 +34,24 @@ export function chunkMarkdown(md: string): string[] {
   return blocks.filter((b) => b.length > 80);
 }
 
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** Retry Firecrawl calls that hit the plan's rate limit ("retry after Ns"). */
+async function withRateLimit<T>(label: string, fn: () => Promise<T>): Promise<T> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await fn();
+    } catch (e: any) {
+      const msg = String(e?.message ?? e);
+      const wait = Number(msg.match(/retry after (\d+)s/i)?.[1] ?? 0);
+      if (!/rate limit/i.test(msg) || attempt >= 4) throw e;
+      const secs = (wait || 20) + 2;
+      console.log(`   ⏳ Firecrawl rate limit (${label}); waiting ${secs}s…`);
+      await sleep(secs * 1000);
+    }
+  }
+}
+
 async function main() {
   const args = process.argv.slice(2);
   const limitFlag = args.indexOf("--limit");
@@ -46,16 +66,33 @@ async function main() {
 
   for (const src of selected) {
     const limit = limitOverride && limitOverride > 0 ? limitOverride : src.limit;
-    console.log(`📥 Crawling ${src.name} (${src.url}, limit ${limit}) with Firecrawl…`);
-    const job = await firecrawl.crawl(src.url, {
-      limit,
-      includePaths: src.includePaths,
-      scrapeOptions: { formats: ["markdown"], onlyMainContent: true },
-    });
+    const urls: string[] | undefined = (src as { urls?: string[] }).urls?.slice(0, limit);
+    const scrapeOptions = { formats: ["markdown" as const], onlyMainContent: true };
+    let job;
+    if (urls?.length) {
+      console.log(`📥 Scraping ${urls.length} ${src.name} pages with Firecrawl (batch)…`);
+      job = await withRateLimit(src.name, () =>
+        firecrawl.batchScrape(urls, { options: scrapeOptions, ignoreInvalidURLs: true }),
+      );
+    } else {
+      console.log(`📥 Crawling ${src.name} (${src.url}, limit ${limit}) with Firecrawl…`);
+      job = await withRateLimit(src.name, () =>
+        firecrawl.crawl(src.url, {
+          limit,
+          includePaths: (src as { includePaths?: string[] }).includePaths,
+          scrapeOptions,
+        }),
+      );
+    }
 
     const chunks: Omit<DocChunk, "embedding">[] = [];
+    let skipped = 0;
     for (const doc of job.data ?? []) {
-      if (!doc.markdown) continue;
+      const status = Number(doc.metadata?.statusCode ?? 200);
+      if (!doc.markdown || status >= 400) {
+        skipped++;
+        continue;
+      }
       const url = doc.metadata?.sourceURL ?? doc.metadata?.url ?? src.url;
       const title = doc.metadata?.title as string | undefined;
       for (const content of chunkMarkdown(doc.markdown)) {
@@ -63,7 +100,11 @@ async function main() {
       }
     }
     if (job.status !== "completed") console.warn(`⚠️  crawl status: ${job.status}`);
-    console.log(`✂️  ${job.data?.length ?? 0} pages → ${chunks.length} chunks (Firecrawl credits used: ${job.creditsUsed ?? "?"})`);
+    console.log(
+      `✂️  ${(job.data?.length ?? 0) - skipped} pages → ${chunks.length} chunks` +
+        (skipped ? ` (${skipped} skipped: not found)` : "") +
+        ` · Firecrawl credits used: ${job.creditsUsed ?? "?"}`,
+    );
     if (!chunks.length) {
       console.warn("   No content came back; skipping this source (existing chunks kept).");
       continue;

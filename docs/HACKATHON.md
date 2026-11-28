@@ -32,8 +32,9 @@ with client tools that drive the lesson board, plus server tools for RAG and qui
 
 Requirement: integrate Firecrawl and/or Firecrawl Alexandria.
 
-- `scripts/ingest.ts` crawls the Solana docs, Anchor docs, cookbook and guides with Firecrawl
-  and feeds the RAG knowledge base the tutor grounds its code in.
+- ✅ `scripts/ingest.ts` scrapes the Solana docs, Anchor docs, cookbook and guides with Firecrawl
+  (batch scrape) into Supabase pgvector; `/api/retrieve` searches them for the tutor's `search_docs` tool.
+  Verified: "what is a PDA?" → docs/core/pda, "send SOL" → cookbook/send-sol.
 - Stretch: live `scrape`/`search` as an agent server tool for questions outside the index.
 
 ## ⚡ Supabase: Best Solana app with Supabase
