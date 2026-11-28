@@ -1,9 +1,75 @@
 {
-  "$comment": "Crawled with Firecrawl by scripts/ingest.ts. `limit` caps pages per source.",
+  "$comment": "Doc pages scraped with Firecrawl by scripts/ingest.ts. solana.com builds its navigation with JavaScript, so a crawl can't discover pages; each source lists its pages in `urls` and is fetched with one Firecrawl batch scrape (also kind to the free plan's 3 requests/minute). Pages that come back 404 are skipped. `--limit N` takes the first N urls.",
   "sources": [
-    { "name": "solana-docs", "url": "https://solana.com/docs", "limit": 200, "includePaths": ["^/docs/.*"] },
-    { "name": "anchor-docs", "url": "https://www.anchor-lang.com/docs", "limit": 120, "includePaths": ["^/docs/.*"] },
-    { "name": "solana-cookbook", "url": "https://solana.com/developers/cookbook", "limit": 120, "includePaths": ["^/developers/cookbook/.*"] },
-    { "name": "solana-guides", "url": "https://solana.com/developers/guides", "limit": 80, "includePaths": ["^/developers/guides/.*"] }
+    {
+      "name": "solana-docs",
+      "url": "https://solana.com/docs",
+      "limit": 40,
+      "urls": [
+        "https://solana.com/docs",
+        "https://solana.com/docs/core",
+        "https://solana.com/docs/core/accounts",
+        "https://solana.com/docs/core/programs",
+        "https://solana.com/docs/core/pda",
+        "https://solana.com/docs/core/transactions",
+        "https://solana.com/docs/core/fees",
+        "https://solana.com/docs/core/cpi",
+        "https://solana.com/docs/core/tokens",
+        "https://solana.com/docs/intro/installation",
+        "https://solana.com/docs/intro/quick-start",
+        "https://solana.com/docs/programs",
+        "https://solana.com/docs/programs/anchor",
+        "https://solana.com/docs/rpc",
+        "https://solana.com/docs/advanced/lookup-tables",
+        "https://solana.com/docs/advanced/versions"
+      ]
+    },
+    {
+      "name": "anchor-docs",
+      "url": "https://www.anchor-lang.com/docs",
+      "limit": 40,
+      "urls": [
+        "https://www.anchor-lang.com/docs",
+        "https://www.anchor-lang.com/docs/installation",
+        "https://www.anchor-lang.com/docs/quickstart/local",
+        "https://www.anchor-lang.com/docs/basics/program-structure",
+        "https://www.anchor-lang.com/docs/basics/idl",
+        "https://www.anchor-lang.com/docs/basics/pda",
+        "https://www.anchor-lang.com/docs/basics/cpi",
+        "https://www.anchor-lang.com/docs/references/space",
+        "https://www.anchor-lang.com/docs/references/account-constraints",
+        "https://www.anchor-lang.com/docs/references/account-types",
+        "https://www.anchor-lang.com/docs/testing/litesvm",
+        "https://www.anchor-lang.com/docs/clients/typescript"
+      ]
+    },
+    {
+      "name": "solana-cookbook",
+      "url": "https://solana.com/developers/cookbook",
+      "limit": 30,
+      "urls": [
+        "https://solana.com/developers/cookbook",
+        "https://solana.com/developers/cookbook/accounts/create-account",
+        "https://solana.com/developers/cookbook/accounts/calculate-rent",
+        "https://solana.com/developers/cookbook/accounts/get-account-balance",
+        "https://solana.com/developers/cookbook/transactions/send-sol",
+        "https://solana.com/developers/cookbook/transactions/add-priority-fees",
+        "https://solana.com/developers/cookbook/tokens/create-mint-account",
+        "https://solana.com/developers/cookbook/tokens/create-token-account",
+        "https://solana.com/developers/cookbook/wallets/create-keypair",
+        "https://solana.com/developers/cookbook/development/start-local-validator"
+      ]
+    },
+    {
+      "name": "solana-guides",
+      "url": "https://solana.com/developers/guides",
+      "limit": 20,
+      "urls": [
+        "https://solana.com/developers/guides",
+        "https://solana.com/developers/guides/getstarted/intro-to-anchor",
+        "https://solana.com/developers/guides/getstarted/local-rust-hello-world",
+        "https://solana.com/developers/guides/advanced/how-to-optimize-compute"
+      ]
+    }
   ]
 }
