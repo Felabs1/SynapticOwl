@@ -178,14 +178,14 @@ The visuals are driven by the same AI that's talking. They aren't canned animati
 5. **Grounded code.** The code the tutor writes is based on retrieved Solana and Anchor docs (see [RAG](#-how-it-works-under-the-hood)), so you see current syntax, not something hallucinated.
 
 ```
- 🎤 "Teach me a smart contract"
+  "Teach me a smart contract"
         │
         ▼
  ┌──────────────────────┐    tool call: write_code({ file: "lib.rs", code: "use anchor_lang..." })
  │  ElevenLabs Agent    │ ──────────────────────────────────────────────────────────┐
  │  (LLM + persona)     │                                                           ▼
  └──────────┬───────────┘                                            ┌───────────────────────────┐
-            │ 🔊 "We pull in Anchor, the framework that..."          │   Lesson Board (browser) │
+            │  "We pull in Anchor, the framework that..."          │   Lesson Board (browser) │
             ▼                                                        │   types code line by line│
        Your speakers  ◀──────────── same moment ───────────────────▶ │   highlights + annotates │
                                                                      │   animates diagrams      │
@@ -248,7 +248,7 @@ You can steer the board with your voice:
 | *"What would break if I removed `mut`?"* | Shows a diff with the change and the compile error you'd get |
 | *"Just show me the final code."* | Skips the step-by-step build and shows the finished file |
 
-You can also use the on-screen controls: ⏯️ pause/resume, ⏪ step back, ⏩ step forward, and 📋 copy code.
+You can also use the on-screen controls: ⏯️ pause/resume, ⏪ step back, ⏩ step forward, and  copy code.
 
 ---
 
