@@ -10,8 +10,11 @@
  * Needs ELEVENLABS_API_KEY in .env. Safe to re-run: tools and docs are matched by name
  * and updated instead of duplicated.
  *
- * Server tools (search_docs, submit_quiz_result) are NOT created here: they need the
- * deployed app URL. Add them in the dashboard once the app is on Vercel.
+ * Server tools (search_docs → Firecrawl/Supabase docs, submit_quiz_result → credentials) need
+ * the deployed app's public URL. Pass it to register them too:
+ *   APP_URL=https://your-app.vercel.app npm run setup:agent
+ * They send AGENT_WEBHOOK_SECRET (from .env) in the x-owl-secret header, so set the same
+ * value in Vercel.
  */
 import "dotenv/config";
 import { existsSync, readFileSync, writeFileSync } from "fs";
@@ -123,6 +126,49 @@ async function main() {
     }
   }
 
+  // 1b. Server tools (need a public URL) ----------------------------------------
+  const appUrl = optionalEnv("APP_URL")?.replace(/\/$/, "");
+  const secret = optionalEnv("AGENT_WEBHOOK_SECRET");
+  if (appUrl) {
+    if (!/^https:\/\//.test(appUrl)) throw new Error("APP_URL must be the public https:// URL of the deployed app");
+    if (!secret || secret === "change_me") throw new Error("Set AGENT_WEBHOOK_SECRET in .env (and the same value in Vercel)");
+    console.log(`🌐 Server tools → ${appUrl}`);
+    for (const t of boardTools.server_tools) {
+      const body = t.api_schema.request_body_schema as unknown as JsonSchema;
+      const bodySchema = toElevenSchema(body, t.name);
+      // submit_quiz_result: ElevenLabs fills `wallet` from the session's {{wallet}} variable,
+      // so the model never has to copy a 44-character address.
+      if (bodySchema.properties?.wallet) {
+        bodySchema.properties.wallet = { type: "string", description: "Learner's wallet", dynamicVariable: "wallet" };
+        bodySchema.required = (bodySchema.required as string[]).filter((r) => r !== "wallet");
+      }
+      const request: ElevenLabs.ToolRequestModel = {
+        toolConfig: {
+          type: "webhook",
+          name: t.name,
+          description: t.description,
+          responseTimeoutSecs: 20,
+          apiSchema: {
+            url: t.api_schema.url.replace("https://YOUR_DEPLOYMENT", appUrl),
+            method: "POST",
+            requestHeaders: { "x-owl-secret": secret },
+            requestBodySchema: bodySchema,
+          },
+        },
+      };
+      const id = byName.get(t.name);
+      if (id) {
+        await client.conversationalAi.tools.update(id, request);
+        console.log(`   ↻ ${t.name}`);
+        toolIds.push(id);
+      } else {
+        const created = await client.conversationalAi.tools.create(request);
+        console.log(`   + ${t.name}`);
+        toolIds.push(created.id);
+      }
+    }
+  }
+
   // 2. Knowledge base --------------------------------------------------------
   const kb: ElevenLabs.KnowledgeBaseLocator[] = [];
   const failed: string[] = [];
@@ -205,7 +251,10 @@ async function main() {
     console.log("in the dashboard (your agent → Knowledge Base → Add document). Re-running this script keeps them:");
     failed.forEach((u) => console.log(`  - ${u}`));
   }
-  console.log("\nStill to do in the dashboard later: server tools search_docs + submit_quiz_result (need the Vercel URL).");
+  if (!appUrl) {
+    console.log("\nServer tools (search_docs, submit_quiz_result) not registered yet: they need the deployed URL.");
+    console.log("Run: APP_URL=https://<your-app>.vercel.app npm run setup:agent");
+  }
 }
 
 main().catch((e) => {
