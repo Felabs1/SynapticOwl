@@ -1,13 +1,17 @@
 "use client";
 
 import { create } from "zustand";
+import { speech } from "./speech";
 
 /**
  * Speaks text out loud in the tutor's voice.
  *
  * Tries /api/tts (ElevenLabs, same voice as the agent) and falls back to the
  * browser's built-in speech if voice isn't configured or the request fails.
- * Only one thing speaks at a time: a new speak() cancels the previous one.
+ * Only one thing speaks at a time:
+ *   speak(text) interrupts whatever is playing (lesson steps, the demo);
+ *   say(text)   queues behind it (agent replies in type mode, which arrive in pieces
+ *               faster than they can be read; interrupting would skip words).
  */
 
 interface NarratorStore {
@@ -31,6 +35,9 @@ const cache = new Map<string, Promise<string | null>>();
 let ttsAvailable = true;
 let current: { audio?: HTMLAudioElement; finish: () => void } | null = null;
 let token = 0;
+let queue: string[] = [];
+let queueGen = 0;
+let draining = false;
 
 function fetchAudio(text: string): Promise<string | null> {
   if (!ttsAvailable) return Promise.resolve(null);
@@ -57,6 +64,12 @@ function browserSpeak(text: string, isCurrent: () => boolean): Promise<void> {
   return new Promise((resolve) => {
     if (typeof speechSynthesis === "undefined" || !isCurrent()) return resolve();
     const u = new SpeechSynthesisUtterance(text);
+    // Feed captions / cues word by word.
+    u.onboundary = (e) => {
+      if (e.name !== "word") return;
+      const len = e.charLength || (text.slice(e.charIndex).search(/\s/) + 1 || text.length - e.charIndex);
+      speech.word(text.slice(e.charIndex, e.charIndex + len));
+    };
     u.onend = () => resolve();
     u.onerror = () => resolve();
     current = { finish: resolve };
@@ -64,10 +77,8 @@ function browserSpeak(text: string, isCurrent: () => boolean): Promise<void> {
   });
 }
 
-export const narrator = {
-  /** Speak `text`; resolves when it finishes or is interrupted. */
-  async speak(text: string): Promise<void> {
-    narrator.stop();
+/** Play one line; resolves when it finishes or is interrupted by stop(). */
+async function play(text: string): Promise<void> {
     const clean = text.trim();
     if (!clean || !useNarrator.getState().enabled) return;
     const my = ++token;
@@ -80,6 +91,12 @@ export const narrator = {
       await new Promise<void>((resolve) => {
         const audio = new Audio(url);
         const finish = () => resolve();
+        // Captions / cues: spread the words over the clip's real length once it starts.
+        audio.addEventListener(
+          "playing",
+          () => speech.timed(clean, (Number.isFinite(audio.duration) ? audio.duration : clean.length / 14) * 1000),
+          { once: true },
+        );
         audio.onended = finish;
         audio.onerror = finish;
         current = { audio, finish };
@@ -95,6 +112,34 @@ export const narrator = {
       current = null;
       useNarrator.setState({ speaking: false });
     }
+}
+
+async function drain() {
+  if (draining) return;
+  draining = true;
+  const gen = queueGen;
+  while (queue.length && gen === queueGen) {
+    await play(queue.shift()!);
+  }
+  draining = false;
+  // stop() during playback bumps queueGen; pick up anything queued after it.
+  if (queue.length) void drain();
+}
+
+export const narrator = {
+  /** Interrupt whatever is playing and speak `text`; resolves when it finishes or is interrupted. */
+  async speak(text: string): Promise<void> {
+    narrator.stop();
+    return play(text);
+  },
+
+  /** Queue `text` to be spoken after whatever is playing (no words get cut off). */
+  say(text: string) {
+    const clean = text.trim();
+    if (!clean || !useNarrator.getState().enabled) return;
+    void fetchAudio(clean); // start fetching now so it's ready when its turn comes
+    queue.push(clean);
+    void drain();
   },
 
   /** Warm the cache so the next line starts without a gap. */
@@ -103,6 +148,7 @@ export const narrator = {
   },
 
   pause() {
+    speech.cancel();
     current?.audio?.pause();
     if (typeof speechSynthesis !== "undefined") speechSynthesis.pause();
     useNarrator.setState({ paused: true });
@@ -115,6 +161,9 @@ export const narrator = {
   },
 
   stop() {
+    speech.cancel();
+    queue = [];
+    queueGen++;
     token++;
     if (current?.audio) {
       current.audio.pause();

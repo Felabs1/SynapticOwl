@@ -9,7 +9,7 @@ import { PublicKey, SystemProgram, TransactionInstruction } from "@solana/web3.j
  */
 
 export const PROGRAM_ID = new PublicKey(
-  process.env.NEXT_PUBLIC_PROGRAM_ID ?? "2vVFRczfivgENziGFkAidztbCMMpJph4f3otXghMSb6N"
+  process.env.NEXT_PUBLIC_PROGRAM_ID ?? "7gNY71Vudz9hXFzxd4KT6w1X7JpvcFKaY9z583QLV8Gx"
 );
 
 const IX = {

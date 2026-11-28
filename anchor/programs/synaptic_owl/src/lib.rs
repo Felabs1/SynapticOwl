@@ -16,7 +16,7 @@ pub mod state;
 use error::OwlError;
 use state::*;
 
-declare_id!("2vVFRczfivgENziGFkAidztbCMMpJph4f3otXghMSb6N");
+declare_id!("7gNY71Vudz9hXFzxd4KT6w1X7JpvcFKaY9z583QLV8Gx");
 
 /// Minimum quiz score (0-100) the tutor must attest for a completion to count.
 pub const PASS_SCORE: u8 = 70;

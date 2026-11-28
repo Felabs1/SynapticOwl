@@ -37,6 +37,24 @@ describe("board reducer", () => {
     expect(s.diagrams.d.nodes[0].data).toBe("count: 1");
   });
 
+  it("marks the nodes an update touched, so the board can highlight them", () => {
+    let s = run(emptySnapshot(), "draw_diagram", {
+      id: "d",
+      nodes: [
+        { id: "you", label: "You", kind: "wallet" },
+        { id: "tx", label: "Tx", kind: "tx" },
+      ],
+      edges: [{ from: "you", to: "tx" }],
+    });
+    expect(s.diagrams.d.changed).toEqual([]);
+    s = run(s, "update_diagram", { id: "d", changes: [{ op: "pulse_edge", edge: { from: "you", to: "tx" } }] });
+    expect(s.diagrams.d.changed).toEqual(["you", "tx"]);
+    expect(s.diagrams.d.version).toBe(1);
+    s = run(s, "update_diagram", { id: "d", changes: [{ op: "set_data", nodeId: "tx", data: "signed" }] });
+    expect(s.diagrams.d.changed).toEqual(["tx"]);
+    expect(s.diagrams.d.version).toBe(2);
+  });
+
   it("clear_board empties everything", () => {
     expect(run(withFile(["a"]), "clear_board", {})).toEqual(emptySnapshot());
   });

@@ -29,6 +29,13 @@ const SAMPLES: Record<BoardToolKey, unknown> = {
   },
   update_diagram: { id: "counter", changes: [{ op: "set_data", nodeId: "acct", data: "count: 1" }] },
   run_terminal: { command: "anchor build", output: "Compiling counter v0.1.0\n✅ Build successful" },
+  show_scene: {
+    id: "speed",
+    type: "compare",
+    title: "Blocks added",
+    data: { left: { label: "Bitcoin", value: "~10 min", note: "next block: waiting", pace: 20 }, right: { label: "Solana", value: "~0.4 s", note: "+1 block / 0.4 s", pace: 0.4 } },
+  },
+  update_scene: { set: { right: { label: "Solana", value: "~0.2 s", note: "Alpenglow", pace: 0.2 } } },
   show_concept_card: { term: "Rent", definition: "SOL deposited to keep an account's data stored on-chain." },
   clear_board: {},
   get_board_state: {},

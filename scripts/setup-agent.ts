@@ -14,11 +14,12 @@
  * deployed app URL. Add them in the dashboard once the app is on Vercel.
  */
 import "dotenv/config";
-import { readFileSync } from "fs";
+import { existsSync, readFileSync, writeFileSync } from "fs";
 import { join } from "path";
 import { ElevenLabsClient, type ElevenLabs } from "@elevenlabs/elevenlabs-js";
 import boardTools from "../config/board-tools.json";
 import knowledge from "../config/agent-knowledge.json";
+import { optionalEnv } from "../src/lib/env";
 
 const AGENT_NAME = "SynapticOwl";
 const FIRST_MESSAGE = "Hey, I'm Owl! Ask me anything about Solana and I'll build it on the board while I explain.";
@@ -62,11 +63,30 @@ async function listAll<T>(fetchPage: (cursor?: string) => Promise<{ items: T[]; 
   return out;
 }
 
+/** Write NEXT_PUBLIC_ELEVENLABS_AGENT_ID into .env (replacing the placeholder line, or appending it). */
+function saveAgentIdToEnv(agentId: string) {
+  const envPath = join(__dirname, "../.env");
+  const line = `NEXT_PUBLIC_ELEVENLABS_AGENT_ID=${agentId}`;
+  if (!existsSync(envPath)) {
+    console.log(`\n👉 No .env found. Add this line to it:\n${line}`);
+    return;
+  }
+  const current = readFileSync(envPath, "utf8");
+  const updated = /^NEXT_PUBLIC_ELEVENLABS_AGENT_ID=.*$/m.test(current)
+    ? current.replace(/^NEXT_PUBLIC_ELEVENLABS_AGENT_ID=.*$/m, line)
+    : `${current.replace(/\n?$/, "\n")}${line}\n`;
+  writeFileSync(envPath, updated);
+  console.log(`\n✅ Saved to .env: ${line}`);
+  console.log("   Restart `npm run dev` so the app picks it up.");
+}
+
 async function main() {
   const apiKey = process.env.ELEVENLABS_API_KEY;
   if (!apiKey) throw new Error("Set ELEVENLABS_API_KEY in .env first");
   const client = new ElevenLabsClient({ apiKey });
-  const existingAgentId = process.env.NEXT_PUBLIC_ELEVENLABS_AGENT_ID || undefined;
+  // Only real agent IDs count; the .env.example placeholder ("your_agent_id") means "create one".
+  const envAgentId = process.env.NEXT_PUBLIC_ELEVENLABS_AGENT_ID?.trim();
+  const existingAgentId = envAgentId?.startsWith("agent_") ? envAgentId : undefined;
   const skipKb = process.argv.includes("--no-kb");
 
   // 1. Client tools ----------------------------------------------------------
@@ -161,7 +181,7 @@ async function main() {
         ...(skipKb ? {} : { knowledgeBase: kb, rag: { enabled: kb.length > 0 } }),
       },
     },
-    ...(process.env.ELEVENLABS_VOICE_ID ? { tts: { voiceId: process.env.ELEVENLABS_VOICE_ID } } : {}),
+    ...(optionalEnv("ELEVENLABS_VOICE_ID") ? { tts: { voiceId: optionalEnv("ELEVENLABS_VOICE_ID") } } : {}),
   } as ElevenLabs.ConversationalConfig;
 
   // Let the app start text-only sessions (type mode, for learners without a mic).
@@ -176,7 +196,7 @@ async function main() {
   } else {
     agentId = (await client.conversationalAi.agents.create({ name: AGENT_NAME, conversationConfig, platformSettings })).agentId;
     console.log(`🦉 Created agent ${agentId}`);
-    console.log(`\n👉 Add this to .env:\nNEXT_PUBLIC_ELEVENLABS_AGENT_ID=${agentId}`);
+    saveAgentIdToEnv(agentId);
   }
 
   console.log(`\nLLM: ${LLM}  ·  tools: ${toolIds.length}  ·  docs: ${kb.length}${failed.length ? `  ·  failed: ${failed.length}` : ""}`);

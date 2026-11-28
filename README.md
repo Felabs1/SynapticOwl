@@ -11,7 +11,7 @@
 |---|---|
 |  **Demo video** | _TODO: link (< 3 min)_ |
 |  **Live demo** | _TODO: link_ |
-|  **Program (devnet)** | `2vVFRczfivgENziGFkAidztbCMMpJph4f3otXghMSb6N` _(placeholder: replace after `anchor deploy`)_ |
+|  **Program (devnet)** | [`7gNY71Vudz9hXFzxd4KT6w1X7JpvcFKaY9z583QLV8Gx`](https://explorer.solana.com/address/7gNY71Vudz9hXFzxd4KT6w1X7JpvcFKaY9z583QLV8Gx?cluster=devnet) |
 
 Built for the Dev3pack Solana hackathon. See [`docs/HACKATHON.md`](docs/HACKATHON.md) for the tracks and the submission checklist.
 
