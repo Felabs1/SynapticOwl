@@ -36,9 +36,13 @@ Requirement: integrate Firecrawl and/or Firecrawl Alexandria.
   and feeds the RAG knowledge base the tutor grounds its code in.
 - Stretch: live `scrape`/`search` as an agent server tool for questions outside the index.
 
-## ⚡ Supabase
+## ⚡ Supabase: Best Solana app with Supabase
 
-- `supabase/migrations/0001_init.sql`: pgvector knowledge base + `quiz_results`
+No extra qualification rules beyond building a Solana app that uses Supabase. Supabase does real work here:
+
+- `supabase/migrations/0001_init.sql`: pgvector knowledge base (`doc_chunks` + `match_doc_chunks`)
+  and `quiz_results`, the agent-graded scores waiting to be claimed on-chain
+- `src/lib/vectordb.ts`, `src/app/api/quiz-result`, `src/app/api/attest`
 
 ## Demo video script (< 3 min)
 

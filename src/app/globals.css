@@ -54,3 +54,16 @@ button:disabled { opacity: 0.4; cursor: default; }
 .timeline input[type="range"] { flex: 1; min-width: 160px; accent-color: var(--accent); }
 
 @keyframes pulse { 50% { opacity: 0.7; } }
+
+/* /debug */
+.debug { display: grid; grid-template-columns: 3fr 2fr; gap: 12px; }
+.debug-tools { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.debug-tools button { font: 12px var(--mono); padding: 6px 10px; }
+.debug-tools button.active, button.primary { border-color: var(--accent); background: var(--lit); }
+.debug textarea { width: 100%; background: #07060b; color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 10px; font: 12px/1.5 var(--mono); resize: vertical; }
+.debug h3 { font-size: 13px; color: var(--muted); margin: 12px 0 4px; }
+.debug-log { max-height: 420px; }
+.debug-log > div { border-bottom: 1px solid var(--border); padding: 6px 0; font-size: 12px; }
+.debug-log pre { margin: 2px 0 0; white-space: pre-wrap; font: 12px var(--mono); color: var(--green); }
+.debug-log .err pre { color: #ff6b6b; }
+a { color: var(--accent); }

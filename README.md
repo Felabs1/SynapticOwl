@@ -359,11 +359,13 @@ This script:
 
 ### 5. Set up the ElevenLabs agent
 
+> ⚡ **Quick start: skip step 4 for now.** Upload a handful of key Solana and Anchor doc pages (or PDFs of them) to the agent's built-in **Knowledge Base** and turn on its RAG option. Leave out the `search_docs` server tool and the tutor still answers from those docs. Once the Firecrawl and Supabase pipeline works, add `search_docs` and remove the uploads. The submission should use the Firecrawl/Supabase path, since that's what the sponsor tracks judge.
+
 1. In the ElevenLabs dashboard, create a new **Conversational AI agent**.
 2. Paste the contents of [`prompts/persona.md`](prompts/persona.md) into the agent's **system prompt**, and add a `wallet` **dynamic variable**.
 3. Choose a **voice** and copy its ID into `ELEVENLABS_VOICE_ID`.
 4. Add the **server tools** from [`config/board-tools.json`](config/board-tools.json): `search_docs` → `/api/retrieve` and `submit_quiz_result` → `/api/quiz-result`, each with the `x-owl-secret` header set to `AGENT_WEBHOOK_SECRET`. (Server tools need a public URL, so deploy the app or use a tunnel.)
-5. **Register the board tools** as **client tools**, using the same file: `write_code`, `highlight_lines`, `annotate`, `draw_diagram`, `update_diagram`, `run_terminal`, `show_concept_card`, `clear_board`, `get_board_state`.
+5. **Register the board tools** as **client tools**, using the same file: `write_code`, `highlight_lines`, `annotate`, `draw_diagram`, `update_diagram`, `run_terminal`, `show_concept_card`, `clear_board`, `get_board_state`. Turn on **Wait for response** for each one: the board replies `ok` or an `error: …` message the agent uses to correct a bad call.
 6. Copy the **Agent ID** into `NEXT_PUBLIC_ELEVENLABS_AGENT_ID`. Keep the agent private: the app gets a signed URL from `/api/signed-url`.
 
 ### 6. Run it
@@ -377,6 +379,8 @@ Open **http://localhost:3000**, allow microphone access, hit 🎤, and try:
 > *"Teach me how to write a simple smart contract on Solana."*
 
 Then watch the board. No agent set up yet? Click **▶ Demo lesson** to replay the scripted counter lesson with browser speech.
+
+Working on the board itself? Open **http://localhost:3000/debug**. It fires each board tool by hand with editable arguments, includes a set of deliberately broken calls, and shows exactly what the agent would get back. Run `npm test` to check the board logic, the tool validation and the scripted lessons.
 
 ---
 

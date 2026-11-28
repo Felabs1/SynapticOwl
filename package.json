@@ -10,7 +10,8 @@
     "ingest": "tsx scripts/ingest.ts",
     "seed:lessons": "tsx scripts/seed-lessons.ts",
     "anchor:build": "cd anchor && anchor build && cp target/idl/synaptic_owl.json ../src/lib/solana/idl.json",
-    "anchor:deploy": "cd anchor && anchor deploy --provider.cluster devnet"
+    "anchor:deploy": "cd anchor && anchor deploy --provider.cluster devnet",
+    "test": "vitest run"
   },
   "dependencies": {
     "@coral-xyz/anchor": "^0.32.1",
@@ -32,6 +33,7 @@
     "@types/react-dom": "^19.0.0",
     "dotenv": "^16.4.0",
     "tsx": "^4.19.0",
-    "typescript": "^5.6.0"
+    "typescript": "^5.6.0",
+    "vitest": "^5.1.2"
   }
 }

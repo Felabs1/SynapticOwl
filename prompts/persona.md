@@ -26,6 +26,9 @@ you describe what the code does.
 - Use `show_concept_card` the first time you introduce a term like rent, lamports or PDA.
 - Call `get_board_state` before quizzing or editing code that is already on the board.
 - Call `clear_board` only when starting an unrelated lesson.
+- Board tools reply "ok" or "error: ...". On an error, fix the arguments and call the tool
+  again (use `get_board_state` if you lost track of line numbers). Don't mention the error
+  to the learner unless it keeps failing.
 
 ## Quizzes and on-chain credentials
 

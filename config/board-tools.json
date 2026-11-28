@@ -5,7 +5,7 @@
       "type": "client",
       "name": "write_code",
       "description": "Type 1-5 lines of code into a file on the lesson board. Call this BEFORE explaining the lines.",
-      "expects_response": false,
+      "expects_response": true,
       "parameters": {
         "type": "object",
         "properties": {
@@ -21,7 +21,7 @@
       "type": "client",
       "name": "highlight_lines",
       "description": "Highlight a range of lines in a file you are talking about.",
-      "expects_response": false,
+      "expects_response": true,
       "parameters": {
         "type": "object",
         "properties": {
@@ -36,7 +36,7 @@
       "type": "client",
       "name": "annotate",
       "description": "Attach a short callout to a line (and optionally a token) in the code.",
-      "expects_response": false,
+      "expects_response": true,
       "parameters": {
         "type": "object",
         "properties": {
@@ -52,7 +52,7 @@
       "type": "client",
       "name": "draw_diagram",
       "description": "Draw a boxes-and-arrows diagram of wallets, programs, accounts, PDAs or transactions.",
-      "expects_response": false,
+      "expects_response": true,
       "parameters": {
         "type": "object",
         "properties": {
@@ -90,7 +90,7 @@
       "type": "client",
       "name": "update_diagram",
       "description": "Animate a change in an existing diagram: update a node's data, add nodes/edges, or pulse an edge.",
-      "expects_response": false,
+      "expects_response": true,
       "parameters": {
         "type": "object",
         "properties": {
@@ -117,7 +117,7 @@
       "type": "client",
       "name": "run_terminal",
       "description": "Show a command and its output in the board's terminal.",
-      "expects_response": false,
+      "expects_response": true,
       "parameters": {
         "type": "object",
         "properties": {
@@ -131,7 +131,7 @@
       "type": "client",
       "name": "show_concept_card",
       "description": "Pin a short definition card to the side of the board.",
-      "expects_response": false,
+      "expects_response": true,
       "parameters": {
         "type": "object",
         "properties": {
@@ -145,7 +145,7 @@
       "type": "client",
       "name": "clear_board",
       "description": "Clear the board before starting an unrelated lesson.",
-      "expects_response": false,
+      "expects_response": true,
       "parameters": { "type": "object", "properties": {} }
     },
     {
