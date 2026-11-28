@@ -35,7 +35,10 @@ Requirement: integrate Firecrawl and/or Firecrawl Alexandria.
 - ✅ `scripts/ingest.ts` scrapes the Solana docs, Anchor docs, cookbook and guides with Firecrawl
   (batch scrape) into Supabase pgvector; `/api/retrieve` searches them for the tutor's `search_docs` tool.
   Verified: "what is a PDA?" → docs/core/pda, "send SOL" → cookbook/send-sol.
-- Stretch: live `scrape`/`search` as an agent server tool for questions outside the index.
+- ✅ **Live Firecrawl at question time:** if the knowledge base doesn't cover a question (low match or
+  the question's key words missing), `/api/retrieve` runs a Firecrawl search on solana.com / anchor-lang.com,
+  scrapes the top pages, answers from them, and stores them, so the knowledge base grows with every new topic.
+  Verified: "how does staking work?" → 3 pages fetched live (17s), then served from Supabase (1s).
 
 ## ⚡ Supabase: Best Solana app with Supabase
 

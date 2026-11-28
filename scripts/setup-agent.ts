@@ -27,6 +27,17 @@ import { optionalEnv } from "../src/lib/env";
 const AGENT_NAME = "SynapticOwl";
 const FIRST_MESSAGE = "Hey, I'm Owl! Ask me anything about Solana and I'll build it on the board while I explain.";
 const LLM = (process.env.ELEVENLABS_LLM ?? "claude-sonnet-4-5") as ElevenLabs.Llm;
+/** Hard cap per conversation (seconds), so a forgotten session can't burn credits for long. */
+const MAX_CONVERSATION_SECS = 600;
+const OPENROUTER_URL = "https://openrouter.ai/api/v1";
+const OPENROUTER_SECRET_NAME = "synapticowl-openrouter";
+/**
+ * Optional ElevenLabs-hosted backup brain (off by default: the brain is OpenRouter only).
+ * Set BACKUP_LLM to an ElevenLabs model id to answer a turn with it when OpenRouter
+ * errors or is slower than CASCADE_TIMEOUT_SECS.
+ */
+const CASCADE_TIMEOUT_SECS = 4;
+const BACKUP_LLM = optionalEnv("BACKUP_LLM") as ElevenLabs.Llm | undefined;
 
 type JsonSchema = {
   type: string;
@@ -147,7 +158,8 @@ async function main() {
           type: "webhook",
           name: t.name,
           description: t.description,
-          responseTimeoutSecs: 20,
+          // search_docs may do a live Firecrawl lookup (~10-17s on a new topic).
+          responseTimeoutSecs: t.name === "search_docs" ? 28 : 20,
           apiSchema: {
             url: t.api_schema.url.replace("https://YOUR_DEPLOYMENT", appUrl),
             method: "POST",
@@ -211,8 +223,36 @@ async function main() {
     }
   }
 
+  // 4. LLM: ElevenLabs-hosted by default, or your own OpenRouter credits (CUSTOM_LLM_MODEL).
+  //    With OpenRouter, ElevenLabs only bills the voice; the model's tokens go to OpenRouter.
+  const customModel = optionalEnv("CUSTOM_LLM_MODEL");
+  let llmConfig: Record<string, unknown> = { llm: LLM };
+  let llmLabel: string = LLM;
+  if (customModel) {
+    const orKey =
+      optionalEnv("OPENROUTER_API_KEY") ??
+      (optionalEnv("EMBEDDINGS_BASE_URL")?.includes("openrouter.ai") ? optionalEnv("EMBEDDINGS_API_KEY") : undefined);
+    if (!orKey) throw new Error("CUSTOM_LLM_MODEL needs OPENROUTER_API_KEY in .env (or an OpenRouter EMBEDDINGS_API_KEY)");
+    // Store the key as an ElevenLabs workspace secret; the agent references it by id.
+    const secrets = await client.conversationalAi.secrets.list({ search: OPENROUTER_SECRET_NAME } as any);
+    const existing = secrets.secrets.find((x) => x.name === OPENROUTER_SECRET_NAME);
+    const secretId = existing
+      ? (await client.conversationalAi.secrets.update(existing.secretId, { name: OPENROUTER_SECRET_NAME, value: orKey })).secretId
+      : (await client.conversationalAi.secrets.create({ name: OPENROUTER_SECRET_NAME, value: orKey })).secretId;
+    llmConfig = {
+      llm: "custom-llm",
+      customLlm: { url: OPENROUTER_URL, modelId: customModel, apiKey: { secretId } },
+      ...(BACKUP_LLM
+        ? { backupLlmConfig: { preference: "override", order: [BACKUP_LLM] }, cascadeTimeoutSeconds: CASCADE_TIMEOUT_SECS }
+        : { backupLlmConfig: { preference: "disabled" } }),
+    };
+    llmLabel = `${customModel} via OpenRouter (your OpenRouter credits)${BACKUP_LLM ? `, ElevenLabs backup ${BACKUP_LLM}` : ", no ElevenLabs backup"}`;
+    console.log(`🧠 LLM → OpenRouter: ${customModel} (key stored as ElevenLabs secret "${OPENROUTER_SECRET_NAME}")`);
+  }
+
   const persona = readFileSync(join(__dirname, "../prompts/persona.md"), "utf8");
   const conversationConfig = {
+    conversation: { maxDurationSeconds: MAX_CONVERSATION_SECS },
     agent: {
       firstMessage: FIRST_MESSAGE,
       language: "en",
@@ -221,7 +261,7 @@ async function main() {
       },
       prompt: {
         prompt: persona,
-        llm: LLM,
+        ...llmConfig,
         temperature: 0.4,
         toolIds,
         ...(skipKb ? {} : { knowledgeBase: kb, rag: { enabled: kb.length > 0 } }),
@@ -245,7 +285,7 @@ async function main() {
     saveAgentIdToEnv(agentId);
   }
 
-  console.log(`\nLLM: ${LLM}  ·  tools: ${toolIds.length}  ·  docs: ${kb.length}${failed.length ? `  ·  failed: ${failed.length}` : ""}`);
+  console.log(`\nLLM: ${llmLabel}  ·  max ${MAX_CONVERSATION_SECS / 60} min/session  ·  tools: ${toolIds.length}  ·  docs: ${kb.length}${failed.length ? `  ·  failed: ${failed.length}` : ""}`);
   if (failed.length) {
     console.log("\nElevenLabs couldn't fetch these pages. Open each in your browser, save it as PDF, and upload it");
     console.log("in the dashboard (your agent → Knowledge Base → Add document). Re-running this script keeps them:");

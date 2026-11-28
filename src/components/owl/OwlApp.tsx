@@ -30,6 +30,9 @@ import { CredentialCard, WalletChip } from "./Wallet";
  */
 
 const VOICE_READY = !!process.env.NEXT_PUBLIC_ELEVENLABS_AGENT_ID;
+/** Live sessions bill by the minute: end them when nobody is using them. */
+const IDLE_END_MS = 2 * 60_000; // no messages, speech or typing for 2 minutes
+const HIDDEN_END_MS = 30_000; // tab hidden / switched away for 30 seconds
 /** How the current agent session was started. Read by the onMessage callback. */
 const session = { mode: "voice" as "voice" | "text" };
 const PERSONAS = [
@@ -118,6 +121,8 @@ function Shell() {
   const [questionText, setQuestionText] = useState("");
   const [asked, setAsked] = useState("");
   const [voiceError, setVoiceError] = useState("");
+  /** Why the last session was ended automatically (shown in the dock). */
+  const [autoEnded, setAutoEnded] = useState("");
   /** The question that opened the live board (null = the counter lesson). */
   const [liveTitle, setLiveTitle] = useState<string | null>(null);
   const [sessionMode, setSessionMode] = useState<"voice" | "text">("voice");
@@ -159,6 +164,7 @@ function Shell() {
   const startTutor = useCallback(
     async (firstMessage?: string, wanted: "voice" | "text" = "voice") => {
       setVoiceError("");
+      setAutoEnded("");
       if (!VOICE_READY) {
         demo.play();
         return;
@@ -409,6 +415,34 @@ function Shell() {
   })();
   const tutorTalking = live && !textMode ? conversation.isSpeaking : narrating;
 
+  // Save credits: end a live session that's idle or in a hidden tab.
+  const lastActivity = useRef(Date.now());
+  useEffect(() => {
+    lastActivity.current = Date.now();
+  }, [entries.length, tutorTalking, questionText, live]);
+  useEffect(() => {
+    if (!live) return;
+    let hiddenSince = document.hidden ? Date.now() : 0;
+    const onVisibility = () => {
+      hiddenSince = document.hidden ? Date.now() : 0;
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    const check = window.setInterval(() => {
+      const now = Date.now();
+      if (hiddenSince && now - hiddenSince > HIDDEN_END_MS) {
+        stopTutor();
+        setAutoEnded("You switched away, so I ended the session to save credits.");
+      } else if (!tutorTalking && now - lastActivity.current > IDLE_END_MS) {
+        stopTutor();
+        setAutoEnded("No activity for 2 minutes, so I ended the session to save credits.");
+      }
+    }, 5000);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisibility);
+      window.clearInterval(check);
+    };
+  }, [live, tutorTalking, stopTutor]);
+
   // When the tutor FINISHES talking (not before it starts: it calls tools first), land any
   // visuals whose cue words were never heard. Each cue also has its own timeout.
   const wasTalking = useRef(false);
@@ -437,6 +471,8 @@ function Shell() {
             : conversation.isSpeaking
               ? { title: `${tutorName} is explaining`, subtitle: "Interrupt anytime: just talk" }
               : { title: "Listening…", subtitle: "Ask anything about Solana" }
+          : autoEnded
+            ? { title: "Session paused", subtitle: `${autoEnded} Tap the mic or type to continue.` }
           : demo.playing
             ? { title: `Demo lesson · step ${demo.index + 1} of ${demo.total}`, subtitle: demo.paused ? "Paused" : "Scripted narration" }
             : VOICE_READY
