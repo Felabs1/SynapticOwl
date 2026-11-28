@@ -5,9 +5,10 @@ import { ConversationProvider, useConversation } from "@elevenlabs/react";
 import { useWallet } from "@solana/wallet-adapter-react";
 import { LessonBoard } from "@/components/board/LessonBoard";
 import { useBoard, type BoardStep } from "@/lib/board";
-import { boardTools } from "@/lib/boardTools";
+import { boardTools, flushHeldSteps } from "@/lib/boardTools";
 import { useDemo } from "@/lib/demo";
 import { narrator, useNarrator } from "@/lib/narrator";
+import { speech } from "@/lib/speech";
 import { useTranscript } from "@/lib/transcript";
 import { Icon, Owl } from "./icons";
 import { CONCEPTS, TOPICS, topicFromPrompt, type LessonId } from "./lessons";
@@ -58,9 +59,18 @@ function describeStep(s: BoardStep): string {
       return `Run ${a.command}`;
     case "show_concept_card":
       return `Concept: ${a.term}`;
+    case "show_scene":
+      return a.title ? `Scene: ${a.title}` : `Show ${a.type}`;
+    case "update_scene":
+      return "Update the scene";
     case "clear_board":
       return "Fresh board";
   }
+}
+
+// Development-only handle for driving the board / transcript from the browser console.
+if (process.env.NODE_ENV !== "production" && typeof window !== "undefined") {
+  (window as unknown as { __owl: unknown }).__owl = { boardTools, transcript: useTranscript, board: useBoard };
 }
 
 export function OwlApp() {
@@ -71,13 +81,16 @@ export function OwlApp() {
     if (role === "user" && last?.role === "user" && last.text === text.trim()) return;
     t.add(role === "user" ? "user" : "tutor", text);
     // Text mode has no agent audio: read each reply out in the tutor's voice.
-    if (role === "agent" && session.mode === "text") void narrator.speak(text);
+    if (role === "agent" && session.mode === "text") narrator.say(text);
   }, []);
 
   return (
     <ConversationProvider
       clientTools={boardTools}
       onMessage={({ message, role }) => addMessage(role, message)}
+      // Exact word timings as the tutor's audio plays: drives captions and cue-timed visuals.
+      onAudioAlignmentPlayback={({ alignment }) => speech.alignment(alignment.chars, alignment.char_start_times_ms)}
+      onInterruption={() => speech.cancel()}
       onError={(e) => console.error("ElevenLabs error", e)}
     >
       <Shell />
@@ -159,6 +172,7 @@ function Shell() {
       }
       demo.stop();
       narrator.stop();
+      speech.reset();
       pendingMessage.current = firstMessage ?? null;
 
       let mode = wanted;
@@ -394,6 +408,17 @@ function Shell() {
     return source.slice(0, Math.max(45, Math.ceil(source.length * Math.min(1, theoryProgress * 1.35))));
   })();
   const tutorTalking = live && !textMode ? conversation.isSpeaking : narrating;
+
+  // When the tutor FINISHES talking (not before it starts: it calls tools first), land any
+  // visuals whose cue words were never heard. Each cue also has its own timeout.
+  const wasTalking = useRef(false);
+  useEffect(() => {
+    const finished = wasTalking.current && !tutorTalking;
+    wasTalking.current = tutorTalking;
+    if (!finished) return;
+    const t = window.setTimeout(flushHeldSteps, 2500);
+    return () => window.clearTimeout(t);
+  }, [tutorTalking]);
   const lastTutorIndex = entries.map((e) => e.role).lastIndexOf("tutor");
 
   const dockStatus = isTheory
@@ -423,6 +448,9 @@ function Shell() {
     : snapshot.cards.length
       ? snapshot.cards.map((c) => ({ term: c.term, text: c.definition }))
       : lesson.concepts.map((c) => ({ term: c, text: CONCEPTS[c]?.analogy ?? "" }));
+  // The tutor adds a card per new term; show the latest few so the conversation keeps its space.
+  const MAX_CONCEPTS = 3;
+  const visibleConcepts = sidebarConcepts.slice(-MAX_CONCEPTS).reverse();
 
   useEffect(() => {
     transcriptRef.current?.scrollTo({ top: transcriptRef.current.scrollHeight });
@@ -730,11 +758,17 @@ function Shell() {
                       {sidebarConcepts.length} concept{sidebarConcepts.length === 1 ? "" : "s"}
                     </span>
                   </div>
-                  {sidebarConcepts.map((c) => (
+                  {visibleConcepts.map((c) => (
                     <ConceptCard key={c.term} title={c.term} onClick={() => setConcept(c.term)}>
                       {c.text}
                     </ConceptCard>
                   ))}
+                  {sidebarConcepts.length > MAX_CONCEPTS && (
+                    <div className="concepts-more">
+                      + {sidebarConcepts.length - MAX_CONCEPTS} earlier concept
+                      {sidebarConcepts.length - MAX_CONCEPTS === 1 ? "" : "s"}
+                    </div>
+                  )}
                   {!isTheory && <CredentialCard lessonId={1} />}
                 </section>
               </aside>

@@ -8,8 +8,8 @@ Tracks we're targeting, and where each requirement lives in the repo.
 |---|---|---|
 | Project name + short description | ✅ | `README.md` header |
 | Unique Solana program in Rust (Anchor) | ✅ skeleton | `anchor/programs/synaptic_owl` |
-| Deployed to at least devnet | ⬜ | `npm run anchor:deploy` |
-| Program address in README | ⬜ | `README.md` → *Deployed Program* |
+| Deployed to at least devnet | ✅ | `7gNY71Vudz9hXFzxd4KT6w1X7JpvcFKaY9z583QLV8Gx` |
+| Program address in README | ✅ | `README.md` header table (Explorer link) |
 | Public GitHub repo with README + setup | ⬜ make public | — |
 | Demo video (< 3 min) + live demo link | ⬜ | `README.md` → *Demo* |
 | Bonus: considerable use of Solana SDKs | ✅ | `src/lib/solana/*`, wallet adapter, `scripts/seed-lessons.ts` |
@@ -55,8 +55,8 @@ No extra qualification rules beyond building a Solana app that uses Supabase. Su
 
 ## Before submitting
 
-- [ ] `anchor build && anchor deploy` to devnet; run `anchor keys sync` first so the ID matches
-- [ ] Update `NEXT_PUBLIC_PROGRAM_ID` and the README address
-- [ ] `npm run seed:lessons` (initializes config + publishes lesson hashes)
+- [x] `anchor build && anchor deploy` to devnet; run `anchor keys sync` first so the ID matches
+- [x] Update `NEXT_PUBLIC_PROGRAM_ID` and the README address
+- [x] `npm run seed:lessons` (initializes config + publishes lesson hashes)
 - [ ] Deploy the web app (Vercel) and set the agent's server tool URLs to it
 - [ ] Record the video, add links to the README

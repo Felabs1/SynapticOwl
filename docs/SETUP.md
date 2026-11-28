@@ -40,7 +40,8 @@ Use `npm ci`, not `npm install`: it installs exactly what's in the lockfile.
 npm run setup:agent
 ```
 
-It prints `NEXT_PUBLIC_ELEVENLABS_AGENT_ID=agent_...`. Put that line in your `.env`.
+It creates your agent and saves `NEXT_PUBLIC_ELEVENLABS_AGENT_ID=agent_...` into your `.env` for you.
+Placeholder values from the template (`your_...`) are ignored, so you only need the API key filled in.
 
 Re-run `npm run setup:agent` whenever `prompts/persona.md` or `config/board-tools.json` changes
 (after a `git pull`, for example). It updates your agent in place.

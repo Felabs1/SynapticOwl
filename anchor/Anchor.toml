@@ -5,11 +5,14 @@ anchor_version = "0.32.1"
 resolution = true
 skip-lint = false
 
-[programs.localnet]
-synaptic_owl = "2vVFRczfivgENziGFkAidztbCMMpJph4f3otXghMSb6N"
-
 [programs.devnet]
-synaptic_owl = "2vVFRczfivgENziGFkAidztbCMMpJph4f3otXghMSb6N"
+synaptic_owl = "7gNY71Vudz9hXFzxd4KT6w1X7JpvcFKaY9z583QLV8Gx"
+
+[programs.localnet]
+synaptic_owl = "7gNY71Vudz9hXFzxd4KT6w1X7JpvcFKaY9z583QLV8Gx"
+
+[registry]
+url = "https://api.apr.dev"
 
 [provider]
 cluster = "devnet"

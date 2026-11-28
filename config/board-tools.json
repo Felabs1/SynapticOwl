@@ -9,12 +9,31 @@
       "parameters": {
         "type": "object",
         "properties": {
-          "file": { "type": "string", "description": "File name, e.g. lib.rs" },
-          "code": { "type": "string", "description": "The lines to type" },
-          "afterLine": { "type": "number", "description": "Insert after this 1-based line. Omit to append." },
-          "language": { "type": "string", "description": "rust | typescript | bash | toml" }
+          "file": {
+            "type": "string",
+            "description": "File name, e.g. lib.rs"
+          },
+          "code": {
+            "type": "string",
+            "description": "The lines to type"
+          },
+          "afterLine": {
+            "type": "number",
+            "description": "Insert after this 1-based line. Omit to append."
+          },
+          "language": {
+            "type": "string",
+            "description": "rust | typescript | bash | toml"
+          },
+          "cue": {
+            "type": "string",
+            "description": "Optional. Exact words from the sentence you are about to say; this visual appears the moment you say them (e.g. \"ten minutes\")."
+          }
         },
-        "required": ["file", "code"]
+        "required": [
+          "file",
+          "code"
+        ]
       }
     },
     {
@@ -25,11 +44,25 @@
       "parameters": {
         "type": "object",
         "properties": {
-          "file": { "type": "string" },
-          "from": { "type": "number" },
-          "to": { "type": "number" }
+          "file": {
+            "type": "string"
+          },
+          "from": {
+            "type": "number"
+          },
+          "to": {
+            "type": "number"
+          },
+          "cue": {
+            "type": "string",
+            "description": "Optional. Exact words from the sentence you are about to say; this visual appears the moment you say them (e.g. \"ten minutes\")."
+          }
         },
-        "required": ["file", "from", "to"]
+        "required": [
+          "file",
+          "from",
+          "to"
+        ]
       }
     },
     {
@@ -40,12 +73,30 @@
       "parameters": {
         "type": "object",
         "properties": {
-          "file": { "type": "string" },
-          "line": { "type": "number" },
-          "token": { "type": "string", "description": "Exact text on that line to point at" },
-          "text": { "type": "string", "description": "Callout text, under 8 words" }
+          "file": {
+            "type": "string"
+          },
+          "line": {
+            "type": "number"
+          },
+          "token": {
+            "type": "string",
+            "description": "Exact text on that line to point at"
+          },
+          "text": {
+            "type": "string",
+            "description": "Callout text, under 8 words"
+          },
+          "cue": {
+            "type": "string",
+            "description": "Optional. Exact words from the sentence you are about to say; this visual appears the moment you say them (e.g. \"ten minutes\")."
+          }
         },
-        "required": ["file", "line", "text"]
+        "required": [
+          "file",
+          "line",
+          "text"
+        ]
       }
     },
     {
@@ -56,18 +107,34 @@
       "parameters": {
         "type": "object",
         "properties": {
-          "id": { "type": "string" },
+          "id": {
+            "type": "string"
+          },
           "nodes": {
             "type": "array",
             "items": {
               "type": "object",
               "properties": {
-                "id": { "type": "string" },
-                "label": { "type": "string" },
-                "kind": { "type": "string", "description": "wallet | program | account | pda | tx" },
-                "data": { "type": "string", "description": "Optional state shown inside the box, e.g. count: 0" }
+                "id": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "kind": {
+                  "type": "string",
+                  "description": "wallet | program | account | pda | tx"
+                },
+                "data": {
+                  "type": "string",
+                  "description": "Optional state shown inside the box, e.g. count: 0"
+                }
               },
-              "required": ["id", "label", "kind"]
+              "required": [
+                "id",
+                "label",
+                "kind"
+              ]
             }
           },
           "edges": {
@@ -75,15 +142,32 @@
             "items": {
               "type": "object",
               "properties": {
-                "from": { "type": "string" },
-                "to": { "type": "string" },
-                "label": { "type": "string" }
+                "from": {
+                  "type": "string"
+                },
+                "to": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                }
               },
-              "required": ["from", "to"]
+              "required": [
+                "from",
+                "to"
+              ]
             }
+          },
+          "cue": {
+            "type": "string",
+            "description": "Optional. Exact words from the sentence you are about to say; this visual appears the moment you say them (e.g. \"ten minutes\")."
           }
         },
-        "required": ["id", "nodes", "edges"]
+        "required": [
+          "id",
+          "nodes",
+          "edges"
+        ]
       }
     },
     {
@@ -94,42 +178,394 @@
       "parameters": {
         "type": "object",
         "properties": {
-          "id": { "type": "string" },
+          "id": {
+            "type": "string"
+          },
           "changes": {
             "type": "array",
             "items": {
               "type": "object",
               "properties": {
-                "op": { "type": "string", "description": "set_data | add_node | add_edge | pulse_edge | remove_node" },
-                "nodeId": { "type": "string", "description": "Node to change (set_data, remove_node)" },
-                "data": { "type": "string", "description": "New state text for set_data, e.g. count: 1" },
+                "op": {
+                  "type": "string",
+                  "description": "set_data | add_node | add_edge | pulse_edge | remove_node"
+                },
+                "nodeId": {
+                  "type": "string",
+                  "description": "Node to change (set_data, remove_node)"
+                },
+                "data": {
+                  "type": "string",
+                  "description": "New state text for set_data, e.g. count: 1"
+                },
                 "node": {
                   "type": "object",
                   "description": "Node to add (add_node)",
                   "properties": {
-                    "id": { "type": "string", "description": "Unique node id" },
-                    "label": { "type": "string", "description": "Text shown in the box" },
-                    "kind": { "type": "string", "description": "wallet | program | account | pda | tx" },
-                    "data": { "type": "string", "description": "Optional state shown inside the box" }
+                    "id": {
+                      "type": "string",
+                      "description": "Unique node id"
+                    },
+                    "label": {
+                      "type": "string",
+                      "description": "Text shown in the box"
+                    },
+                    "kind": {
+                      "type": "string",
+                      "description": "wallet | program | account | pda | tx"
+                    },
+                    "data": {
+                      "type": "string",
+                      "description": "Optional state shown inside the box"
+                    }
                   },
-                  "required": ["id", "label", "kind"]
+                  "required": [
+                    "id",
+                    "label",
+                    "kind"
+                  ]
                 },
                 "edge": {
                   "type": "object",
                   "description": "Edge to add or pulse (add_edge, pulse_edge)",
                   "properties": {
-                    "from": { "type": "string", "description": "Source node id" },
-                    "to": { "type": "string", "description": "Target node id" },
-                    "label": { "type": "string", "description": "Optional arrow label" }
+                    "from": {
+                      "type": "string",
+                      "description": "Source node id"
+                    },
+                    "to": {
+                      "type": "string",
+                      "description": "Target node id"
+                    },
+                    "label": {
+                      "type": "string",
+                      "description": "Optional arrow label"
+                    }
                   },
-                  "required": ["from", "to"]
+                  "required": [
+                    "from",
+                    "to"
+                  ]
                 }
               },
-              "required": ["op"]
+              "required": [
+                "op"
+              ]
             }
+          },
+          "cue": {
+            "type": "string",
+            "description": "Optional. Exact words from the sentence you are about to say; this visual appears the moment you say them (e.g. \"ten minutes\")."
           }
         },
-        "required": ["id", "changes"]
+        "required": [
+          "id",
+          "changes"
+        ]
+      }
+    },
+    {
+      "type": "client",
+      "name": "show_scene",
+      "expects_response": true,
+      "description": "Show an animated explainer scene that fits the idea. Types: compare (two things side by side with blocks stacking at different speeds), stat (a big number counting up), timeline (dated events revealed one by one), flow (steps with a packet travelling through them), takeaway (one-sentence lesson card). Pick the type that fits each idea; vary them.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Scene id"
+          },
+          "type": {
+            "type": "string",
+            "description": "compare | stat | timeline | flow | takeaway"
+          },
+          "title": {
+            "type": "string",
+            "description": "Short heading, e.g. Blocks added"
+          },
+          "data": {
+            "type": "object",
+            "description": "Fields for the chosen type (see each field's description)",
+            "properties": {
+              "left": {
+                "type": "object",
+                "description": "One side of a comparison",
+                "properties": {
+                  "label": {
+                    "type": "string",
+                    "description": "Name, e.g. Bitcoin"
+                  },
+                  "value": {
+                    "type": "string",
+                    "description": "Headline value, e.g. ~10 min"
+                  },
+                  "note": {
+                    "type": "string",
+                    "description": "Small caption under the stack"
+                  },
+                  "pace": {
+                    "type": "number",
+                    "description": "Seconds between animated blocks (visual speed: 0.2 = fast, 20 = slow)"
+                  }
+                },
+                "required": [
+                  "label",
+                  "value"
+                ]
+              },
+              "right": {
+                "type": "object",
+                "description": "One side of a comparison",
+                "properties": {
+                  "label": {
+                    "type": "string",
+                    "description": "Name, e.g. Bitcoin"
+                  },
+                  "value": {
+                    "type": "string",
+                    "description": "Headline value, e.g. ~10 min"
+                  },
+                  "note": {
+                    "type": "string",
+                    "description": "Small caption under the stack"
+                  },
+                  "pace": {
+                    "type": "number",
+                    "description": "Seconds between animated blocks (visual speed: 0.2 = fast, 20 = slow)"
+                  }
+                },
+                "required": [
+                  "label",
+                  "value"
+                ]
+              },
+              "value": {
+                "type": "number",
+                "description": "stat: the number to count up to"
+              },
+              "from": {
+                "type": "number",
+                "description": "stat: starting number (default 0)"
+              },
+              "unit": {
+                "type": "string",
+                "description": "stat: unit shown after the number, e.g. TPS, s, SOL"
+              },
+              "label": {
+                "type": "string",
+                "description": "stat: what the number means"
+              },
+              "decimals": {
+                "type": "number",
+                "description": "stat: decimal places"
+              },
+              "events": {
+                "type": "array",
+                "description": "timeline: events in order",
+                "items": {
+                  "type": "object",
+                  "description": "A timeline event",
+                  "properties": {
+                    "date": {
+                      "type": "string",
+                      "description": "e.g. Sep 2021"
+                    },
+                    "label": {
+                      "type": "string",
+                      "description": "What happened"
+                    },
+                    "tag": {
+                      "type": "string",
+                      "description": "good | bad | info"
+                    }
+                  },
+                  "required": [
+                    "date",
+                    "label"
+                  ]
+                }
+              },
+              "steps": {
+                "type": "array",
+                "description": "flow: 2-6 step labels in order",
+                "items": {
+                  "type": "string",
+                  "description": "Step label"
+                }
+              },
+              "packet": {
+                "type": "string",
+                "description": "flow: label of the moving packet, e.g. tx"
+              },
+              "text": {
+                "type": "string",
+                "description": "takeaway: the one-sentence lesson"
+              },
+              "highlight": {
+                "type": "string",
+                "description": "takeaway: words inside text to highlight"
+              }
+            }
+          },
+          "reveal": {
+            "type": "number",
+            "description": "timeline/flow: how many items to show at first (default: timeline 1, flow all)"
+          },
+          "cue": {
+            "type": "string",
+            "description": "Optional. Exact words from the sentence you are about to say; this visual appears the moment you say them (e.g. \"ten minutes\")."
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "data"
+        ]
+      }
+    },
+    {
+      "type": "client",
+      "name": "update_scene",
+      "expects_response": true,
+      "description": "Change the current scene as you talk: reveal the next timeline event / flow step, or change values (e.g. a new stat value or one side of a comparison).",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "reveal": {
+            "type": "string",
+            "description": "\"next\" to reveal one more item, or a number"
+          },
+          "set": {
+            "type": "object",
+            "description": "Scene data fields to change (same fields as show_scene data)",
+            "properties": {
+              "left": {
+                "type": "object",
+                "description": "One side of a comparison",
+                "properties": {
+                  "label": {
+                    "type": "string",
+                    "description": "Name, e.g. Bitcoin"
+                  },
+                  "value": {
+                    "type": "string",
+                    "description": "Headline value, e.g. ~10 min"
+                  },
+                  "note": {
+                    "type": "string",
+                    "description": "Small caption under the stack"
+                  },
+                  "pace": {
+                    "type": "number",
+                    "description": "Seconds between animated blocks (visual speed: 0.2 = fast, 20 = slow)"
+                  }
+                },
+                "required": [
+                  "label",
+                  "value"
+                ]
+              },
+              "right": {
+                "type": "object",
+                "description": "One side of a comparison",
+                "properties": {
+                  "label": {
+                    "type": "string",
+                    "description": "Name, e.g. Bitcoin"
+                  },
+                  "value": {
+                    "type": "string",
+                    "description": "Headline value, e.g. ~10 min"
+                  },
+                  "note": {
+                    "type": "string",
+                    "description": "Small caption under the stack"
+                  },
+                  "pace": {
+                    "type": "number",
+                    "description": "Seconds between animated blocks (visual speed: 0.2 = fast, 20 = slow)"
+                  }
+                },
+                "required": [
+                  "label",
+                  "value"
+                ]
+              },
+              "value": {
+                "type": "number",
+                "description": "stat: the number to count up to"
+              },
+              "from": {
+                "type": "number",
+                "description": "stat: starting number (default 0)"
+              },
+              "unit": {
+                "type": "string",
+                "description": "stat: unit shown after the number, e.g. TPS, s, SOL"
+              },
+              "label": {
+                "type": "string",
+                "description": "stat: what the number means"
+              },
+              "decimals": {
+                "type": "number",
+                "description": "stat: decimal places"
+              },
+              "events": {
+                "type": "array",
+                "description": "timeline: events in order",
+                "items": {
+                  "type": "object",
+                  "description": "A timeline event",
+                  "properties": {
+                    "date": {
+                      "type": "string",
+                      "description": "e.g. Sep 2021"
+                    },
+                    "label": {
+                      "type": "string",
+                      "description": "What happened"
+                    },
+                    "tag": {
+                      "type": "string",
+                      "description": "good | bad | info"
+                    }
+                  },
+                  "required": [
+                    "date",
+                    "label"
+                  ]
+                }
+              },
+              "steps": {
+                "type": "array",
+                "description": "flow: 2-6 step labels in order",
+                "items": {
+                  "type": "string",
+                  "description": "Step label"
+                }
+              },
+              "packet": {
+                "type": "string",
+                "description": "flow: label of the moving packet, e.g. tx"
+              },
+              "text": {
+                "type": "string",
+                "description": "takeaway: the one-sentence lesson"
+              },
+              "highlight": {
+                "type": "string",
+                "description": "takeaway: words inside text to highlight"
+              }
+            }
+          },
+          "cue": {
+            "type": "string",
+            "description": "Optional. Exact words from the sentence you are about to say; this visual appears the moment you say them (e.g. \"ten minutes\")."
+          }
+        },
+        "required": []
       }
     },
     {
@@ -140,10 +576,21 @@
       "parameters": {
         "type": "object",
         "properties": {
-          "command": { "type": "string" },
-          "output": { "type": "string" }
+          "command": {
+            "type": "string"
+          },
+          "output": {
+            "type": "string"
+          },
+          "cue": {
+            "type": "string",
+            "description": "Optional. Exact words from the sentence you are about to say; this visual appears the moment you say them (e.g. \"ten minutes\")."
+          }
         },
-        "required": ["command", "output"]
+        "required": [
+          "command",
+          "output"
+        ]
       }
     },
     {
@@ -154,10 +601,21 @@
       "parameters": {
         "type": "object",
         "properties": {
-          "term": { "type": "string" },
-          "definition": { "type": "string" }
+          "term": {
+            "type": "string"
+          },
+          "definition": {
+            "type": "string"
+          },
+          "cue": {
+            "type": "string",
+            "description": "Optional. Exact words from the sentence you are about to say; this visual appears the moment you say them (e.g. \"ten minutes\")."
+          }
         },
-        "required": ["term", "definition"]
+        "required": [
+          "term",
+          "definition"
+        ]
       }
     },
     {
@@ -165,14 +623,20 @@
       "name": "clear_board",
       "description": "Clear the board before starting an unrelated lesson.",
       "expects_response": true,
-      "parameters": { "type": "object", "properties": {} }
+      "parameters": {
+        "type": "object",
+        "properties": {}
+      }
     },
     {
       "type": "client",
       "name": "get_board_state",
       "description": "Read what is currently on the board (files and their line numbers). Use before quizzing or editing existing code.",
       "expects_response": true,
-      "parameters": { "type": "object", "properties": {} }
+      "parameters": {
+        "type": "object",
+        "properties": {}
+      }
     }
   ],
   "server_tools": [
@@ -183,13 +647,20 @@
       "api_schema": {
         "url": "https://YOUR_DEPLOYMENT/api/retrieve",
         "method": "POST",
-        "request_headers": { "x-owl-secret": "{{AGENT_WEBHOOK_SECRET}}" },
+        "request_headers": {
+          "x-owl-secret": "{{AGENT_WEBHOOK_SECRET}}"
+        },
         "request_body_schema": {
           "type": "object",
           "properties": {
-            "query": { "type": "string", "description": "What to look up" }
+            "query": {
+              "type": "string",
+              "description": "What to look up"
+            }
           },
-          "required": ["query"]
+          "required": [
+            "query"
+          ]
         }
       }
     },
@@ -200,16 +671,33 @@
       "api_schema": {
         "url": "https://YOUR_DEPLOYMENT/api/quiz-result",
         "method": "POST",
-        "request_headers": { "x-owl-secret": "{{AGENT_WEBHOOK_SECRET}}" },
+        "request_headers": {
+          "x-owl-secret": "{{AGENT_WEBHOOK_SECRET}}"
+        },
         "request_body_schema": {
           "type": "object",
           "properties": {
-            "wallet": { "type": "string", "description": "Use the {{wallet}} dynamic variable" },
-            "lessonId": { "type": "number" },
-            "score": { "type": "number" },
-            "summary": { "type": "string", "description": "One-line summary of the learner's answers" }
+            "wallet": {
+              "type": "string",
+              "description": "Use the {{wallet}} dynamic variable"
+            },
+            "lessonId": {
+              "type": "number"
+            },
+            "score": {
+              "type": "number"
+            },
+            "summary": {
+              "type": "string",
+              "description": "One-line summary of the learner's answers"
+            }
           },
-          "required": ["wallet", "lessonId", "score", "summary"]
+          "required": [
+            "wallet",
+            "lessonId",
+            "score",
+            "summary"
+          ]
         }
       }
     }

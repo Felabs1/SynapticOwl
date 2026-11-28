@@ -27,6 +27,26 @@ export interface Diagram {
   edges: DiagramEdge[];
   /** Edge key `from->to` currently pulsing, for animations. */
   pulse?: string;
+  /** Node ids touched by the latest update (highlighted on the board). */
+  changed?: string[];
+  /** Bumped on every update so the same node can animate again. */
+  version?: number;
+}
+
+export type SceneType = "compare" | "stat" | "timeline" | "flow" | "takeaway";
+
+/**
+ * An animated explainer scene (show_scene): richer than a diagram, with built-in motion
+ * (stacking blocks, ticking counters, travelling packets). `reveal` is how many items
+ * (timeline events / flow steps) are visible; update_scene reveals more as the tutor talks.
+ */
+export interface Scene {
+  id: string;
+  type: SceneType;
+  title?: string;
+  data: any;
+  reveal: number;
+  version: number;
 }
 
 export interface BoardFile {
@@ -64,6 +84,9 @@ export interface BoardSnapshot {
   activeDiagram: string | null;
   terminal: TerminalEntry[];
   cards: ConceptCard[];
+  scene: Scene | null;
+  /** Which visual the tutor used last: it takes the main area when there's no code. */
+  focus: "diagram" | "scene" | null;
 }
 
 /** One tool call from the agent (or a scripted lesson) = one step on the timeline. */
@@ -81,6 +104,8 @@ export type BoardToolName =
   | "update_diagram"
   | "run_terminal"
   | "show_concept_card"
+  | "show_scene"
+  | "update_scene"
   | "clear_board";
 
 export const emptySnapshot = (): BoardSnapshot => ({
@@ -93,6 +118,8 @@ export const emptySnapshot = (): BoardSnapshot => ({
   activeDiagram: null,
   terminal: [],
   cards: [],
+  scene: null,
+  focus: null,
 });
 
 // ---------------------------------------------------------------------------
@@ -127,8 +154,9 @@ export function applyStep(prev: BoardSnapshot, step: BoardStep): BoardSnapshot {
       s.annotations = [...s.annotations, { file: a.file, line: a.line, token: a.token, text: a.text }];
       break;
     case "draw_diagram":
-      s.diagrams = { ...s.diagrams, [a.id]: { id: a.id, nodes: a.nodes ?? [], edges: a.edges ?? [] } };
+      s.diagrams = { ...s.diagrams, [a.id]: { id: a.id, nodes: a.nodes ?? [], edges: a.edges ?? [], changed: [], version: 0 } };
       s.activeDiagram = a.id;
+      s.focus = "diagram";
       break;
     case "update_diagram": {
       const d = s.diagrams[a.id];
@@ -136,15 +164,41 @@ export function applyStep(prev: BoardSnapshot, step: BoardStep): BoardSnapshot {
       let nodes = [...d.nodes];
       let edges = [...d.edges];
       let pulse: string | undefined;
+      const changed = new Set<string>();
       for (const c of a.changes ?? []) {
-        if (c.op === "set_data") nodes = nodes.map((n) => (n.id === c.nodeId ? { ...n, data: c.data } : n));
-        if (c.op === "add_node" && c.node) nodes.push(c.node);
+        if (c.op === "set_data") {
+          nodes = nodes.map((n) => (n.id === c.nodeId ? { ...n, data: c.data } : n));
+          changed.add(c.nodeId);
+        }
+        if (c.op === "add_node" && c.node) {
+          nodes.push(c.node);
+          changed.add(c.node.id);
+        }
         if (c.op === "remove_node") nodes = nodes.filter((n) => n.id !== c.nodeId);
-        if (c.op === "add_edge" && c.edge) edges.push(c.edge);
-        if (c.op === "pulse_edge" && c.edge) pulse = `${c.edge.from}->${c.edge.to}`;
+        if (c.op === "add_edge" && c.edge) {
+          edges.push(c.edge);
+          changed.add(c.edge.to);
+        }
+        if (c.op === "pulse_edge" && c.edge) {
+          pulse = `${c.edge.from}->${c.edge.to}`;
+          changed.add(c.edge.from).add(c.edge.to);
+        }
       }
-      s.diagrams = { ...s.diagrams, [a.id]: { ...d, nodes, edges, pulse } };
+      s.diagrams = { ...s.diagrams, [a.id]: { ...d, nodes, edges, pulse, changed: [...changed], version: (d.version ?? 0) + 1 } };
       s.activeDiagram = a.id;
+      s.focus = "diagram";
+      break;
+    }
+    case "show_scene":
+      s.scene = { id: a.id, type: a.type, title: a.title, data: a.data, reveal: a.reveal, version: 0 };
+      s.focus = "scene";
+      break;
+    case "update_scene": {
+      const sc = s.scene;
+      if (!sc) break;
+      const reveal = a.reveal === "next" ? sc.reveal + 1 : typeof a.reveal === "number" ? a.reveal : sc.reveal;
+      s.scene = { ...sc, data: a.set ? { ...sc.data, ...a.set } : sc.data, reveal, version: sc.version + 1 };
+      s.focus = "scene";
       break;
     }
     case "run_terminal":

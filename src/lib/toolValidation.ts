@@ -9,7 +9,11 @@ import type { BoardSnapshot, BoardToolName, DiagramEdge, DiagramNode, NodeKind }
  * and correct on its next call.
  */
 
-export type Validation = { ok: true; args: any } | { ok: false; error: string };
+/** `cue`: optional spoken words; the step waits until the tutor says them (see boardTools). */
+export type Validation = { ok: true; args: any; cue?: string } | { ok: false; error: string };
+
+const SCENE_TYPES = ["compare", "stat", "timeline", "flow", "takeaway"];
+const TAGS = ["good", "bad", "info"];
 
 const NODE_KINDS: NodeKind[] = ["wallet", "program", "account", "pda", "tx"];
 const DIAGRAM_OPS = ["set_data", "add_node", "add_edge", "pulse_edge", "remove_node"];
@@ -58,8 +62,70 @@ export function validateToolCall(tool: BoardToolName, raw: unknown, s: BoardSnap
     }
   }
   if (typeof a !== "object" || Array.isArray(a)) return fail(tool, "arguments must be an object");
+  const cue = isStr(a.cue) ? a.cue.trim().slice(0, 60) : undefined;
+  const v = validateArgs(tool, a, s);
+  return v.ok && cue ? { ...v, cue } : v;
+}
 
+function side(x: any, name: string): string | null {
+  if (!x || typeof x !== "object") return `\`${name}\` must be an object { label, value, note?, pace? }`;
+  if (!isStr(x.label) || !isStr(String(x.value ?? ""))) return `\`${name}\` needs a label and a value`;
+  return null;
+}
+
+function validateScene(a: any): Validation {
+  const tool = "show_scene";
+  if (!isStr(a.id)) return fail(tool, "`id` (string) is required");
+  if (!SCENE_TYPES.includes(a.type)) return fail(tool, `type must be one of ${SCENE_TYPES.join(", ")}`);
+  const d = a.data ?? {};
+  let reveal = 9999;
+  switch (a.type) {
+    case "compare": {
+      const err = side(d.left, "data.left") ?? side(d.right, "data.right");
+      if (err) return fail(tool, err);
+      const pace = (x: any) => Math.min(60, Math.max(0.2, Number(x?.pace) || 2));
+      const norm = (x: any) => ({ label: x.label, value: String(x.value), note: isStr(x.note) ? x.note : undefined, pace: pace(x) });
+      return { ok: true, args: { id: a.id, type: a.type, title: a.title, data: { left: norm(d.left), right: norm(d.right), unit: isStr(d.unit) ? d.unit : undefined }, reveal } };
+    }
+    case "stat": {
+      const value = Number(d.value);
+      if (!Number.isFinite(value)) return fail(tool, "stat needs data.value (a number)");
+      if (!isStr(d.label)) return fail(tool, "stat needs data.label");
+      return { ok: true, args: { id: a.id, type: a.type, title: a.title, data: { value, from: Number(d.from) || 0, unit: isStr(d.unit) ? d.unit : "", label: d.label, decimals: Math.min(4, Math.max(0, Number(d.decimals) || 0)) }, reveal } };
+    }
+    case "timeline": {
+      if (!Array.isArray(d.events) || d.events.length === 0) return fail(tool, "timeline needs data.events: [{ date, label, tag? }]");
+      for (const e of d.events) if (!isStr(e?.date) || !isStr(e?.label)) return fail(tool, "each timeline event needs a date and a label");
+      const events = d.events.slice(0, 8).map((e: any) => ({ date: e.date, label: e.label, tag: TAGS.includes(e.tag) ? e.tag : "info" }));
+      reveal = toInt(a.reveal) ?? 1;
+      return { ok: true, args: { id: a.id, type: a.type, title: a.title, data: { events }, reveal } };
+    }
+    case "flow": {
+      if (!Array.isArray(d.steps) || d.steps.length < 2) return fail(tool, "flow needs data.steps: at least 2 labels");
+      const steps = d.steps.slice(0, 6).map((x: any) => String(x));
+      reveal = toInt(a.reveal) ?? steps.length;
+      return { ok: true, args: { id: a.id, type: a.type, title: a.title, data: { steps, packet: isStr(d.packet) ? d.packet : undefined }, reveal } };
+    }
+    case "takeaway":
+      if (!isStr(d.text)) return fail(tool, "takeaway needs data.text");
+      return { ok: true, args: { id: a.id, type: a.type, title: a.title, data: { text: d.text, highlight: isStr(d.highlight) ? d.highlight : undefined }, reveal } };
+  }
+  return fail(tool, "unknown scene");
+}
+
+function validateArgs(tool: BoardToolName, a: any, s: BoardSnapshot): Validation {
   switch (tool) {
+    case "show_scene":
+      return validateScene(a);
+
+    case "update_scene": {
+      if (!s.scene) return fail(tool, "no scene on the board. Call show_scene first.");
+      if (a.reveal !== undefined && a.reveal !== "next" && toInt(a.reveal) == null) return fail(tool, "`reveal` must be a number or \"next\"");
+      if (a.set !== undefined && (typeof a.set !== "object" || Array.isArray(a.set))) return fail(tool, "`set` must be an object of scene data fields");
+      if (a.reveal === undefined && a.set === undefined) return fail(tool, "pass `reveal` and/or `set`");
+      return { ok: true, args: { reveal: a.reveal === "next" ? "next" : a.reveal !== undefined ? toInt(a.reveal) : undefined, set: a.set } };
+    }
+
     case "write_code": {
       if (!isStr(a.file)) return fail(tool, "`file` (string) is required, e.g. lib.rs");
       if (typeof a.code !== "string" || a.code.length === 0) return fail(tool, "`code` (string) is required");
@@ -151,6 +217,7 @@ export function validateToolCall(tool: BoardToolName, raw: unknown, s: BoardSnap
     case "clear_board":
       return { ok: true, args: {} };
   }
+  return fail(tool, "unknown tool");
 }
 
 /** Roughly how long a step's animation takes, for scripted playback pacing. */
@@ -162,6 +229,8 @@ export function animationMs(tool: BoardToolName, args: any, typingSpeed: number)
       return 600;
     case "update_diagram":
       return 400;
+    case "show_scene":
+      return 700;
     case "run_terminal":
       return 300 + String(args?.output ?? "").length * 4;
     default:

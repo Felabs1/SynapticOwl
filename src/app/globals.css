@@ -97,3 +97,148 @@
   width: 36px; height: 36px; border-radius: 999px; display: grid; place-items: center;
   background: linear-gradient(135deg, #7c3aed, #9945ff); color: #fff;
 }
+
+/* ---- Concept mode: no code on the board, the diagram is the main visual ---- */
+.board-top.concept-board { grid-template-columns: minmax(0, 1fr); }
+.concept-board .diagram-panel { display: flex; } /* the design hides it below 1050px; here it's the lesson */
+.diagram-focus .diagram-canvas { padding: 24px; }
+.diagram-focus .diagram-node { max-width: 360px; min-height: 64px; padding: 12px 16px; gap: 14px; }
+.diagram-focus .diagram-node strong { font-size: 14px; }
+.diagram-focus .diagram-node > div > span { font-size: 11px; }
+.diagram-focus .count-value { font-size: 12px; }
+.diagram-focus .diagram-connector { max-width: 360px; max-height: 80px; }
+.diagram-focus .connector-label { font-size: 10px; top: 28%; }
+.diagram-focus .board-empty-note { font-size: 13px; max-width: 340px; }
+
+/* Nodes the agent just changed glow, so every update is visible. */
+.diagram-node.node-changed {
+  border-color: #14f195;
+  animation: node-changed 1.6s ease-out;
+  box-shadow: 0 0 0 1px #14f19555, 0 0 26px #14f19533;
+}
+@keyframes node-changed {
+  0% { transform: scale(1.06); box-shadow: 0 0 0 3px #14f195aa, 0 0 40px #14f19588; }
+  100% { transform: scale(1); }
+}
+@media (prefers-reduced-motion: reduce) { .diagram-node.node-changed { animation: none; } }
+
+/* =====================================================================
+ * Animated scenes (show_scene) + captions: motion synced to the voice
+ * ===================================================================== */
+.board-top { position: relative; }
+.scene-panel { display: flex; flex-direction: column; background: #11111b; }
+.scene-panel .panel-heading > span:first-child { font-size: 9px; letter-spacing: 0.8px; gap: 6px; }
+.scene-canvas {
+  position: relative; flex: 1; min-height: 0; display: grid; place-items: center;
+  padding: 28px 24px 84px; animation: scene-in 0.5s cubic-bezier(.2,.8,.2,1);
+}
+@keyframes scene-in { from { opacity: 0; transform: translateY(14px) scale(0.98); } }
+@keyframes pop-in { from { opacity: 0; transform: translateY(10px) scale(0.9); } }
+
+/* compare */
+.scene-compare { position: relative; z-index: 1; display: grid; grid-template-columns: 1fr auto 1fr; gap: 18px; align-items: center; width: min(560px, 100%); }
+.scene-vs { font: 600 11px "JetBrains Mono", monospace; color: #6f6880; }
+.scene-side {
+  border: 1px solid #2d263a; border-radius: 12px; background: #16131f; padding: 16px;
+  display: flex; flex-direction: column; align-items: center; gap: 10px; min-height: 280px;
+}
+.scene-side-head { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.scene-side-icon { width: 24px; height: 24px; border-radius: 999px; display: grid; place-items: center; font-weight: 700; font-size: 12px; color: #0b0b14; }
+.side-orange .scene-side-icon { background: #f7931a; }
+.side-purple .scene-side-icon { background: linear-gradient(135deg, #9945ff, #14f195); }
+.scene-value {
+  font: 600 15px "JetBrains Mono", monospace; padding: 4px 12px; border-radius: 7px; animation: pop-in 0.45s ease;
+}
+.side-orange .scene-value { color: #ffb347; border: 1px solid #f7931a66; background: #2a1d0e; }
+.side-purple .scene-value { color: #5ff5b4; border: 1px solid #14f19566; background: #0f2620; }
+.scene-clock {
+  width: 34px; height: 34px; border-radius: 999px; border: 2px solid #3a2d4d;
+  background: conic-gradient(currentColor var(--p), transparent 0);
+  -webkit-mask: radial-gradient(circle, transparent 52%, #000 54%); mask: radial-gradient(circle, transparent 52%, #000 54%);
+}
+.side-orange .scene-clock { color: #f7931a; }
+.side-purple .scene-clock { color: #9945ff; }
+.scene-stack { display: flex; flex-direction: column-reverse; gap: 5px; width: 100%; min-height: 120px; justify-content: flex-start; }
+.scene-block { height: 16px; border-radius: 4px; animation: block-drop 0.35s cubic-bezier(.2,1.4,.4,1); }
+.side-orange .scene-block { background: linear-gradient(90deg, #f7931a, #ffb347); }
+.side-purple .scene-block { background: linear-gradient(90deg, #9945ff, #5b8cff, #14f195); }
+@keyframes block-drop { from { opacity: 0; transform: translateY(-22px); } }
+.scene-note { font: 10px "JetBrains Mono", monospace; color: #8c84a0; text-align: center; }
+.scene-count { font: 10px "JetBrains Mono", monospace; color: #5f586f; }
+
+/* stat */
+.scene-stat { position: relative; z-index: 1; display: grid; place-items: center; gap: 10px; text-align: center; }
+.scene-stat-ring {
+  position: absolute; width: 230px; height: 230px; border-radius: 999px; top: 50%; left: 50%; translate: -50% -58%;
+  border: 1px solid #9945ff44; box-shadow: 0 0 60px #9945ff22, inset 0 0 40px #14f19511; animation: ring 3s ease-in-out infinite;
+}
+@keyframes ring { 50% { transform: scale(1.06); opacity: 0.6; } }
+.scene-stat-value { font: 700 64px/1 "Inter", sans-serif; letter-spacing: -2px; color: #fff; font-variant-numeric: tabular-nums; }
+.scene-stat-value small { font-size: 22px; margin-left: 6px; color: #5ff5b4; letter-spacing: 0; }
+.scene-stat-label { font-size: 13px; color: #a79fbb; max-width: 320px; }
+
+/* timeline */
+.scene-timeline { position: relative; z-index: 1; width: min(480px, 100%); display: grid; gap: 10px; }
+.scene-timeline li {
+  display: grid; grid-template-columns: 14px 110px 1fr; align-items: center; gap: 10px;
+  padding: 12px 14px; border: 1px solid #2d263a; border-radius: 10px; background: #16131f; animation: pop-in 0.45s ease;
+}
+.scene-dot { width: 9px; height: 9px; border-radius: 999px; background: #8a7aa3; }
+.tag-good .scene-dot { background: #14f195; box-shadow: 0 0 10px #14f195; }
+.tag-bad .scene-dot { background: #ff5d6c; box-shadow: 0 0 10px #ff5d6c; }
+.tag-bad { border-color: #5a2733 !important; }
+.scene-date { font: 600 11px "JetBrains Mono", monospace; color: #cdb6ec; }
+.scene-event { font-size: 13px; color: #e8e7f1; }
+
+/* flow */
+.scene-flow { position: relative; z-index: 1; width: min(640px, 100%); display: grid; gap: 18px; }
+.scene-flow-track { position: relative; height: 2px; margin: 0 calc(50% / var(--n)); background: linear-gradient(90deg, #3a2d4d, #9945ff, #3a2d4d); }
+.scene-packet {
+  position: absolute; top: -11px; translate: -50% 0; padding: 2px 8px; border-radius: 999px;
+  font: 600 10px "JetBrains Mono", monospace; color: #0b0b14; background: #14f195; box-shadow: 0 0 18px #14f195aa;
+  transition: left 0.9s cubic-bezier(.6,0,.3,1);
+}
+.scene-flow-steps { display: grid; grid-template-columns: repeat(var(--n), 1fr); gap: 10px; }
+.scene-step {
+  display: grid; gap: 6px; justify-items: center; text-align: center; padding: 14px 8px; border-radius: 10px;
+  border: 1px solid #2d263a; background: #16131f; font-size: 12px; color: #b9b2c7; animation: pop-in 0.45s ease;
+  transition: border-color 0.3s, background 0.3s, transform 0.3s;
+}
+.scene-step b { width: 22px; height: 22px; border-radius: 999px; display: grid; place-items: center; font-size: 11px; background: #241a30; color: #cdb6ec; }
+.scene-step.step-live { border-color: #14f195; background: #10221c; color: #fff; transform: translateY(-3px); }
+.scene-step.step-done b { background: #14f19533; color: #5ff5b4; }
+
+/* takeaway */
+.scene-takeaway { position: relative; z-index: 1; display: grid; justify-items: center; gap: 14px; animation: pop-in 0.6s ease; }
+.scene-takeaway-pill { font: 700 10px "Inter", sans-serif; letter-spacing: 1px; color: #0b0b14; background: #5ff5b4; padding: 4px 10px; border-radius: 999px; }
+.scene-takeaway p {
+  max-width: 460px; text-align: center; font: 650 22px/1.35 "Inter", sans-serif; color: #fff;
+  padding: 20px 26px; border: 1px solid #5f8cff66; border-radius: 14px; background: #14183a;
+}
+.scene-takeaway em { font-style: normal; color: #5ff5b4; }
+
+/* captions over the board */
+.board-captions {
+  position: absolute; left: 50%; bottom: 14px; translate: -50% 0; z-index: 3; width: min(640px, calc(100% - 32px));
+  text-align: center; pointer-events: none;
+}
+.board-captions p {
+  display: inline; font: 650 17px/1.6 "Inter", sans-serif; color: #fff;
+  background: #0b0b14cc; box-decoration-break: clone; -webkit-box-decoration-break: clone; padding: 3px 8px; border-radius: 6px;
+}
+.caption-key { color: #0b0b14; background: #ffd84d; border-radius: 4px; padding: 0 3px; }
+.caption-new { animation: word-in 0.18s ease-out; display: inline-block; }
+@keyframes word-in { from { opacity: 0; transform: translateY(4px); } }
+.board-top:not(.concept-board) .board-captions { width: min(520px, 60%); left: 38%; }
+
+@media (prefers-reduced-motion: reduce) {
+  .scene-canvas, .scene-block, .scene-value, .scene-timeline li, .scene-step, .scene-takeaway, .caption-new, .scene-stat-ring { animation: none; }
+  .scene-packet { transition: none; }
+}
+
+/* ---- Sidebar: the conversation (and its typing box) always keeps room ----
+ * The prototype assumed two fixed concept cards; the live tutor adds more as it teaches,
+ * which used to squeeze the transcript and push the input out of view. */
+.lesson-sidebar .transcript-panel { min-height: 260px; }
+.lesson-sidebar .concepts-section { flex-shrink: 1; min-height: 0; max-height: 45%; overflow-y: auto; overscroll-behavior: contain; }
+.concepts-more { font-size: 9px; color: #6f6880; text-align: center; margin: -2px 0 9px; }

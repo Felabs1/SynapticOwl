@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { ElevenLabsClient } from "@elevenlabs/elevenlabs-js";
+import { optionalEnv } from "@/lib/env";
 
 /**
  * Text → speech in the tutor's ElevenLabs voice. Used to narrate the visual lessons,
@@ -27,7 +28,7 @@ export async function POST(req: Request) {
 
   try {
     const client = new ElevenLabsClient({ apiKey });
-    const audio = await client.textToSpeech.convert(process.env.ELEVENLABS_VOICE_ID || DEFAULT_VOICE, {
+    const audio = await client.textToSpeech.convert(optionalEnv("ELEVENLABS_VOICE_ID") ?? DEFAULT_VOICE, {
       text: text.slice(0, MAX_CHARS),
       modelId: "eleven_flash_v2_5", // lowest latency
       outputFormat: "mp3_44100_128",
