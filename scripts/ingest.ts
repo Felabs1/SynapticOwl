@@ -1,7 +1,8 @@
 /**
  * Knowledge-base ingestion: Firecrawl crawl → chunk → embed → upsert into Supabase pgvector.
- *   npm run ingest                 # all sources in config/sources.json
- *   npm run ingest -- anchor-docs  # one source
+ *   npm run ingest                            # all sources in config/sources.json
+ *   npm run ingest -- anchor-docs             # one source
+ *   npm run ingest -- anchor-docs --limit 15  # small test crawl (saves Firecrawl credits)
  */
 import "dotenv/config";
 import Firecrawl from "@mendable/firecrawl-js";
@@ -32,13 +33,22 @@ export function chunkMarkdown(md: string): string[] {
 }
 
 async function main() {
-  const only = process.argv[2];
+  const args = process.argv.slice(2);
+  const limitFlag = args.indexOf("--limit");
+  const limitOverride = limitFlag >= 0 ? Number(args[limitFlag + 1]) : undefined;
+  const only = args.find((a, i) => !a.startsWith("--") && args[i - 1] !== "--limit");
+  if (!process.env.FIRECRAWL_API_KEY || process.env.FIRECRAWL_API_KEY.startsWith("fc-your")) {
+    throw new Error("Set FIRECRAWL_API_KEY in .env (firecrawl.dev → API Keys)");
+  }
   const firecrawl = new Firecrawl({ apiKey: process.env.FIRECRAWL_API_KEY });
+  const selected = sources.sources.filter((s) => !only || s.name === only);
+  if (!selected.length) throw new Error(`No source named "${only}". Options: ${sources.sources.map((s) => s.name).join(", ")}`);
 
-  for (const src of sources.sources.filter((s) => !only || s.name === only)) {
-    console.log(`📥 Crawling ${src.name} (${src.url}, limit ${src.limit})`);
+  for (const src of selected) {
+    const limit = limitOverride && limitOverride > 0 ? limitOverride : src.limit;
+    console.log(`📥 Crawling ${src.name} (${src.url}, limit ${limit}) with Firecrawl…`);
     const job = await firecrawl.crawl(src.url, {
-      limit: src.limit,
+      limit,
       includePaths: src.includePaths,
       scrapeOptions: { formats: ["markdown"], onlyMainContent: true },
     });
@@ -52,7 +62,12 @@ async function main() {
         chunks.push({ source: src.name, url, title, content });
       }
     }
-    console.log(`✂️  ${job.data?.length ?? 0} pages → ${chunks.length} chunks`);
+    if (job.status !== "completed") console.warn(`⚠️  crawl status: ${job.status}`);
+    console.log(`✂️  ${job.data?.length ?? 0} pages → ${chunks.length} chunks (Firecrawl credits used: ${job.creditsUsed ?? "?"})`);
+    if (!chunks.length) {
+      console.warn("   No content came back; skipping this source (existing chunks kept).");
+      continue;
+    }
 
     await deleteSource(src.name); // full refresh per source keeps stale APIs out
     for (let i = 0; i < chunks.length; i += EMBED_BATCH) {
@@ -66,6 +81,6 @@ async function main() {
 }
 
 main().catch((e) => {
-  console.error(e);
+  console.error("\n❌", e?.message ?? e);
   process.exit(1);
 });
