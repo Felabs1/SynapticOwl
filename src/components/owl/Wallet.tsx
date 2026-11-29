@@ -5,7 +5,9 @@ import { create } from "zustand";
 import { Transaction } from "@solana/web3.js";
 import { useConnection, useWallet } from "@solana/wallet-adapter-react";
 import { WalletMultiButton } from "@solana/wallet-adapter-react-ui";
-import { decodeLearner, learnerPda, type LearnerAccount } from "@/lib/solana/program";
+import { completionPda, decodeLearner, learnerPda, type LearnerAccount } from "@/lib/solana/program";
+
+const explorer = (path: string) => `https://explorer.solana.com/${path}?cluster=devnet`;
 import { Icon } from "./icons";
 
 /** On-chain learner progress, shared by the header chip and the credential card. */
@@ -59,6 +61,23 @@ export function CredentialCard({ lessonId = 1 }: { lessonId?: number }) {
   const { learner, refresh } = useLearner();
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
+  /** The on-chain credential for this lesson, if this wallet already has it. */
+  const [credential, setCredential] = useState<string | null>(null);
+
+  // One credential per lesson: check the chain so we never offer a claim that would fail.
+  useEffect(() => {
+    let cancelled = false;
+    setCredential(null);
+    if (!publicKey) return;
+    const pda = completionPda(publicKey, lessonId);
+    connection
+      .getAccountInfo(pda)
+      .then((info) => !cancelled && setCredential(info ? pda.toBase58() : null))
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [connection, publicKey, lessonId, learner]);
 
   const claim = useCallback(async () => {
     if (!publicKey) return;
@@ -71,11 +90,17 @@ export function CredentialCard({ lessonId = 1 }: { lessonId?: number }) {
         body: JSON.stringify({ wallet: publicKey.toBase58(), lessonId }),
       });
       const json = await res.json();
+      if (json.alreadyClaimed) {
+        setCredential(json.credential);
+        setStatus("");
+        return;
+      }
       if (!res.ok) throw new Error(json.error ?? "Claim failed");
       const tx = Transaction.from(Buffer.from(json.transaction, "base64"));
       setStatus("Approve in your wallet…");
       const sig = await sendTransaction(tx, connection);
       await connection.confirmTransaction(sig, "confirmed");
+      setCredential(completionPda(publicKey, lessonId).toBase58());
       setStatus(`Minted! ${sig.slice(0, 8)}…`);
       refresh();
     } catch (e) {
@@ -100,7 +125,11 @@ export function CredentialCard({ lessonId = 1 }: { lessonId?: number }) {
           </span>
         </span>
       </div>
-      {publicKey ? (
+      {publicKey && credential ? (
+        <a className="credential-button credential-claimed" href={explorer(`address/${credential}`)} target="_blank" rel="noreferrer">
+          <Icon name="check" size={13} /> Claimed · View on Explorer <Icon name="external" size={12} />
+        </a>
+      ) : publicKey ? (
         <button className="credential-button" onClick={claim} disabled={busy}>
           {busy ? "Claiming…" : "Claim credential"} <Icon name="arrow" size={13} />
         </button>

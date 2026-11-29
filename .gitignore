@@ -16,3 +16,7 @@ test-ledger/
 # Keys: never commit
 *-keypair.json
 tutor-signer.json
+
+# Demo video footage and renders (large files, never commit)
+video-raw/
+video-out/

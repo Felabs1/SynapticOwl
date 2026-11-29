@@ -27,6 +27,12 @@ export const useSpeech = create<SpeechStore>(() => ({ words: [], heard: "", tick
 const listeners = new Set<(word: string) => void>();
 let timers: ReturnType<typeof setTimeout>[] = [];
 
+/**
+ * The voice model can emit expressive audio tags ("[happy]", "[slow]", "[laughs softly]").
+ * They shape the voice but must never be shown or read out as words.
+ */
+export const stripAudioTags = (s: string) => s.replace(/\[[^\]\n]{1,40}\]\s*/g, "").replace(/\s{2,}/g, " ").trim();
+
 export const normalize = (s: string) =>
   s
     .toLowerCase()
@@ -58,7 +64,13 @@ export const speech = {
   alignment(chars: string[], startMs: number[]) {
     let word = "";
     let wordStart = 0;
+    let inTag = false; // inside an audio tag like "[happy]": skip it
     chars.forEach((c, i) => {
+      if (c === "[") inTag = true;
+      if (inTag) {
+        if (c === "]") inTag = false;
+        return;
+      }
       if (/\s/.test(c)) {
         if (word) {
           const text = word;
@@ -78,7 +90,7 @@ export const speech = {
 
   /** Narrated audio of known length: reveal words in proportion to their length. */
   timed(text: string, durationMs: number) {
-    const words = text.split(/\s+/).filter(Boolean);
+    const words = stripAudioTags(text).split(/\s+/).filter(Boolean);
     const total = words.reduce((n, w) => n + w.length + 1, 0) || 1;
     let at = 0;
     for (const w of words) {
