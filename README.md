@@ -10,7 +10,7 @@
 | | |
 |---|---|
 |  **Demo video** | _TODO: link (< 3 min)_ |
-|  **Live demo** | _TODO: link_ |
+|  **Live demo** | [synaptic-owl.vercel.app](https://synaptic-owl.vercel.app) |
 |  **Program (devnet)** | [`7gNY71Vudz9hXFzxd4KT6w1X7JpvcFKaY9z583QLV8Gx`](https://explorer.solana.com/address/7gNY71Vudz9hXFzxd4KT6w1X7JpvcFKaY9z583QLV8Gx?cluster=devnet) |
 
 Built for the Dev3pack Solana hackathon. See [`docs/HACKATHON.md`](docs/HACKATHON.md) for the tracks and the submission checklist.

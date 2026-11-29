@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { PublicKey, Transaction } from "@solana/web3.js";
 import { supabase } from "@/lib/vectordb";
 import { connection, tutorSigner } from "@/lib/solana/tutorSigner";
-import { learnerPda, recordCompletionIx, registerLearnerIx } from "@/lib/solana/program";
+import { completionPda, learnerPda, recordCompletionIx, registerLearnerIx } from "@/lib/solana/program";
 
 /**
  * Called by the browser when the learner clicks "Claim credential".
@@ -21,6 +21,18 @@ export async function POST(req: Request) {
   }
   if (typeof lessonId !== "number") return NextResponse.json({ error: "lessonId is required" }, { status: 400 });
 
+  // One credential per wallet per lesson: if it's already on-chain, don't build a transaction
+  // that would fail (wallets like Phantom flag failing transactions as unsafe and block them).
+  const conn = connection();
+  const credential = completionPda(learner, lessonId);
+  if (await conn.getAccountInfo(credential)) {
+    await supabase().from("quiz_results").update({ claimed: true }).eq("wallet", learner.toBase58()).eq("lesson_id", lessonId);
+    return NextResponse.json(
+      { error: "Already claimed", alreadyClaimed: true, credential: credential.toBase58() },
+      { status: 409 },
+    );
+  }
+
   const { data: result, error } = await supabase()
     .from("quiz_results")
     .select("id, score, transcript_hash")
@@ -35,7 +47,6 @@ export async function POST(req: Request) {
   if (!result) return NextResponse.json({ error: "No passing quiz result to claim yet" }, { status: 404 });
 
   const tutor = tutorSigner();
-  const conn = connection();
   const tx = new Transaction();
 
   // First-time learners get registered in the same transaction.

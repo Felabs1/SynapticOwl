@@ -150,7 +150,8 @@ async function main() {
       // submit_quiz_result: ElevenLabs fills `wallet` from the session's {{wallet}} variable,
       // so the model never has to copy a 44-character address.
       if (bodySchema.properties?.wallet) {
-        bodySchema.properties.wallet = { type: "string", description: "Learner's wallet", dynamicVariable: "wallet" };
+        // ElevenLabs allows only one of description / dynamicVariable on a field.
+        bodySchema.properties.wallet = { type: "string", dynamicVariable: "wallet" };
         bodySchema.required = (bodySchema.required as string[]).filter((r) => r !== "wallet");
       }
       const request: ElevenLabs.ToolRequestModel = {

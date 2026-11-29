@@ -242,3 +242,5 @@
 .lesson-sidebar .transcript-panel { min-height: 260px; }
 .lesson-sidebar .concepts-section { flex-shrink: 1; min-height: 0; max-height: 45%; overflow-y: auto; overscroll-behavior: contain; }
 .concepts-more { font-size: 9px; color: #6f6880; text-align: center; margin: -2px 0 9px; }
+.credential-claimed { text-decoration: none; background: transparent; color: #5ff5b4; border: 1px solid #14f19566; }
+.credential-claimed:hover { background: #10221c; color: #9effd4; }

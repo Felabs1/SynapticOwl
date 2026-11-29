@@ -8,7 +8,7 @@ import { useBoard, type BoardStep } from "@/lib/board";
 import { boardTools, flushHeldSteps } from "@/lib/boardTools";
 import { useDemo } from "@/lib/demo";
 import { narrator, useNarrator } from "@/lib/narrator";
-import { speech } from "@/lib/speech";
+import { speech, stripAudioTags } from "@/lib/speech";
 import { useTranscript } from "@/lib/transcript";
 import { Icon, Owl } from "./icons";
 import { CONCEPTS, TOPICS, topicFromPrompt, type LessonId } from "./lessons";
@@ -84,10 +84,12 @@ export function OwlApp() {
     const t = useTranscript.getState();
     const last = t.entries[t.entries.length - 1];
     // Typed messages are added locally when sent; skip the echo if the SDK reports them too.
-    if (role === "user" && last?.role === "user" && last.text === text.trim()) return;
-    t.add(role === "user" ? "user" : "tutor", text);
+    const clean = role === "agent" ? stripAudioTags(text) : text;
+    if (!clean) return;
+    if (role === "user" && last?.role === "user" && last.text === clean.trim()) return;
+    t.add(role === "user" ? "user" : "tutor", clean);
     // Text mode has no agent audio: read each reply out in the tutor's voice.
-    if (role === "agent" && session.mode === "text") narrator.say(text);
+    if (role === "agent" && session.mode === "text") narrator.say(clean);
   }, []);
 
   return (
