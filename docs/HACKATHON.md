@@ -11,7 +11,7 @@ Tracks we're targeting, and where each requirement lives in the repo.
 | Deployed to at least devnet | ✅ | `7gNY71Vudz9hXFzxd4KT6w1X7JpvcFKaY9z583QLV8Gx` |
 | Program address in README | ✅ | `README.md` header table (Explorer link) |
 | Public GitHub repo with README + setup | ⬜ make public | — |
-| Demo video (< 3 min) + live demo link | ⬜ video · ✅ live: https://synaptic-owl.vercel.app | `README.md` header table |
+| Demo video (< 3 min) + live demo link | ✅ video: https://youtu.be/NakpB8oa1YE · ✅ live: https://synaptic-owl.vercel.app | `README.md` header table |
 | Bonus: considerable use of Solana SDKs | ✅ | `src/lib/solana/*`, wallet adapter, `scripts/seed-lessons.ts` |
 
 **Agentic angle (AI and Solana each do real work):** the AI tutor teaches and *grades*

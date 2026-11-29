@@ -9,7 +9,7 @@
 
 | | |
 |---|---|
-|  **Demo video** | _TODO: link (< 3 min)_ |
+|  **Demo video** | [youtu.be/NakpB8oa1YE](https://youtu.be/NakpB8oa1YE) (2 min) |
 |  **Live demo** | [synaptic-owl.vercel.app](https://synaptic-owl.vercel.app) |
 |  **Program (devnet)** | [`7gNY71Vudz9hXFzxd4KT6w1X7JpvcFKaY9z583QLV8Gx`](https://explorer.solana.com/address/7gNY71Vudz9hXFzxd4KT6w1X7JpvcFKaY9z583QLV8Gx?cluster=devnet) |
 
